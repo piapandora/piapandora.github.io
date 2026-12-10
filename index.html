@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pia Pandora | App Collection</title>
+    <link rel="icon" type="image/png" href="piapandora/micro-logo.png">
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.10/dist/full.min.css" rel="stylesheet" type="text/css" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://piapandora.com/counter/log.js" defer></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .app-card { transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+    </style>
+</head>
+<body class="min-h-screen transition-colors duration-500">
+
+    <div class="max-w-7xl mx-auto px-6 pt-16 pb-8">
+        <header class="flex flex-col items-center mb-10">
+            <div class="avatar online">
+                <div class="w-28 rounded-full ring ring-primary ring-offset-base-100 ring-offset-2 grayscale hover:grayscale-0 transition duration-700">
+                    <img src="piapandora/mini-logo.jpg" id="log" class="rounded-full" alt="Logo">
+                </div>
+            </div>
+            
+            <h1 class="mt-10 text-[2.5rem] font-light tracking-[0.5em] uppercase text-slate-100 leading-none">Pia Pandora</h1>
+            <p class="text-sm tracking-[0.45em] opacity-30 mt-5 uppercase font-semibold">App Collection</p>
+        </header>
+
+        <div id="gallery" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8"></div>
+
+        <footer class="flex flex-col items-center mt-12 border-t border-base-300 pt-8 gap-0">
+            <div class="flex items-center gap-12 mb-4">
+                <a href="https://www.instagram.com/pia.pandora" target="_blank" class="flex items-center gap-3 opacity-80 hover:opacity-100 hover:text-primary transition-all text-slate-100">
+                    <img src="piapandora/icons8-instagram-50.png" class="w-6 h-6 brightness-0 invert" alt="Instagram">
+                    <span class="text-base tracking-[0.2em] uppercase font-medium">Instagram</span>
+                </a>
+                <a href="mailto:canaksahin@hotmail.com" class="flex items-center gap-3 opacity-80 hover:opacity-100 hover:text-primary transition-all text-slate-100">
+                    <img src="piapandora/icons8-mail-64.png" class="w-6 h-6 brightness-0 invert" alt="Email">
+                    <span class="text-base tracking-[0.2em] uppercase font-medium">Contact</span>
+                </a>
+            </div>
+
+            <div class="opacity-50">
+                <p class="text-xs tracking-[0.3em] uppercase m-0">
+                    <a href="https://www.canaksahin.com" target="_blank" class="font-bold text-slate-300 hover:text-primary transition-colors">Can Akşahin</a>
+                    <span class="ml-2 opacity-85">&copy; 2026</span>
+                </p>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        const siteTheme = "night";
+        document.documentElement.setAttribute('data-theme', siteTheme);
+
+        const apps = [
+            { name: "Pia Pandora Games", url: "https://piapandora.itch.io", desc: "Our Unreal/Unity games on itch.io", image: "piapandora/games.jpg" },
+            { name: "Sihirli Pencere", url: "https://piapandora.com/sihirlipencere", desc: "A colorful 3D world where painting comes to life", image: "piapandora/sihirlipencere.jpg" },
+            { name: "CrossView 3D", url: "https://piapandora.com/crossview", desc: "Stereoscopic experiments in digital depth", image: "piapandora/crossview.jpg" },
+            { name: "Teen Beauty AI", url: "https://app.piapandora.com", desc: "Defining the next generation of digital aesthetics", image: "piapandora/teenbeauty.jpg" },
+            { name: "Pandora's Tarot", url: "https://piapandora.com/tarot", desc: "Consult the digital cards for reflection", image: "piapandora/tarot.jpg" },
+            { name: "Hugging Color Match", url: "https://piapandora.com/hugmatch", desc: "Cozy color-matching logic gameplay", image: "piapandora/hugmatch.jpg" },
+            { name: "The Tickle Trio", url: "https://piapandora.com/tickletrio", desc: "A whimsical character interaction experiment", image: "piapandora/tickletrio.jpg" },
+            { name: "Fun Jar", url: "https://piapandora.com/funjar", desc: "Open the jar for a digital surprise", image: "piapandora/funjar.jpg" },
+            { name: "Impressivo", url: "https://piapandora.com/impressivo", desc: "Empowering your journey to self-confidence", image: "piapandora/impressivo.jpg" },
+            { name: "Pixie Squares", url: "https://piapandora.com/pixie", desc: "Reimagining your images through a digital lens", image: "piapandora/pixie.jpg" },
+            { name: "Simulacra", url: "https://piapandora.com/simulacra", desc: "An interactive digital echo of personal consciousness", image: "piapandora/simulacra.jpg" },
+            { name: "Agamograph Maker", url: "https://piapandora.com/agamo", desc: "Turn images into kinetic optical illusions", image: "piapandora/agamo.jpg" },
+            { name: "Pia Pong", url: "https://piapandora.com/pong", desc: "A sleek, modern take on the classic paddle game", image: "piapandora/pong.jpg" },
+            { name: "Pia Football", url: "https://piapandora.com/football", desc: "Fast-paced browser-based soccer simulator", image: "piapandora/football.jpg" },
+            { name: "Pia Squash", url: "https://piapandora.com/squash", desc: "High-speed reflex testing against the wall", image: "piapandora/squash.jpg" },
+            { name: "Puppy Viewer", url: "https://piapandora.com/puppy", desc: "A curated stream of interactive joy", image: "piapandora/puppy.jpg" },
+            { name: "Pia's Chessboard", url: "https://piapandora.com/chess", desc: "A simple board for timeless strategy", image: "piapandora/chess.jpg" },
+            { name: "Magic 8 Ball", url: "https://piapandora.com/magic8ball", desc: "The digital oracle for all your questions", image: "piapandora/magic8ball.jpg" },
+            { name: "Triadic Inspiration", url: "https://piapandora.com/triadic", desc: "Color harmony discovery for artists", image: "piapandora/triadic.jpg" },
+            { name: "The Trinity Paradox", url: "https://piapandora.com/trinity", desc: "Contemplate the paradox that defies standard logic", image: "piapandora/trinity.jpg" },
+            { name: "Paper Plane Simulator", url: "https://piapandora.com/paperplane", desc: "Master the aerodynamics of the paper plane", image: "piapandora/paperplane.jpg" },
+            { name: "Ferdinand The Fish", url: "https://piapandora.com/ferdinand", desc: "Visit your virtual aquatic companion", image: "piapandora/ferdinand.jpg" },
+            { name: "Cartoon Character Maker", url: "https://piapandora.com/cartoons", desc: "Design and build your own digital avatars", image: "piapandora/cartoons.jpg" },
+            { name: "To-Do List", url: "https://piapandora.com/todo", desc: "A minimalist space for organized thought", image: "piapandora/todo.jpg" },
+            { name: "Pia's Piano", url: "https://piapandora.com/piano", desc: "Bringing the concert hall to your fingertips", image: "piapandora/piano.jpg" },
+            { name: "Puzzling Squares", url: "https://piapandora.com/puzzling", desc: "Solve the grid based puzzle", image: "piapandora/puzzling.jpg" },
+            { name: "Pia's Chalkboard", url: "https://piapandora.com/draw", desc: "A digital canvas for ephemeral sketches", image: "piapandora/draw.jpg" },
+            { name: "Animation Scrubber", url: "https://piapandora.com/animscrub", desc: "Mastering the tactile rhythm of motion", image: "piapandora/animscrub.jpg" },
+            { name: "Fractal Frenzy", url: "https://piapandora.com/fractal", desc: "Exploring the infinite geometry of chaos", image: "piapandora/fractal.jpg" },
+            { name: "Pia Lab", url: "https://piapandora.com/lab", desc: "A coding laboratory for single-page apps", image: "piapandora/lab.jpg" },
+            { name: "Pia Box", url: "https://piapandora.com/box", desc: "Map generator and reconstructor for API keys", image: "piapandora/box.jpg" },
+            { name: "Pia Shift", url: "https://piapandora.com/shift", desc: "Secure file transformations for the modern digital nomad", image: "piapandora/shift.jpg" },
+            { name: "Pia Pad", url: "https://piapandora.com/pad", desc: "Digital Scratchpad", image: "piapandora/pad.jpg" },
+            { name: "Pia Chat", url: "https://piapandora.com/chat", desc: "Virtual Chat", image: "piapandora/chat.jpg" },
+            { name: "Dr. Gölge", url: "https://piapandora.com/golge", desc: "Medical advice from a canine", image: "piapandora/golge.jpg" },
+            { name: "Pia Baser", url: "https://piapandora.com/baser", desc: "Video to base64 converter", image: "piapandora/baser.jpg" },
+            { name: "Translator 64", url: "https://piapandora.com/translator", desc: "String to base64 translator", image: "piapandora/translator.jpg" },
+            { name: "Counter", url: "https://piapandora.com/counter", desc: "A randomized counter", image: "piapandora/counter.jpg" },
+            { name: "Green Snakes", url: "https://piapandora.com/snakes", desc: "A visualizer with green snakes", image: "piapandora/snakes.jpg" },
+            { name: "Polly PDF", url: "https://piapandora.com/polly", desc: "PDF to JPG converter", image: "piapandora/polly.jpg" },
+            { name: "Pia Studio", url: "https://piapandora.com/studio", desc: "Generate cute Pia portraits", image: "piapandora/studio.jpg" },
+            { name: "Pia Clock", url: "https://piapandora.com/clock", desc: "Matrix-inspired clock", image: "piapandora/clock.jpg" },
+            { name: "Matrix Unicoder", url: "https://piapandora.com/matrix", desc: "Converts images into low-res unicode", image: "piapandora/matrix.jpg" },
+            { name: "Pandora Avatars", url: "https://piapandora.com/avatars", desc: "Vector-style avatar generator", image: "piapandora/avatars.jpg" },
+            { name: "Island Generator", url: "https://piapandora.com/island", desc: "Generate island heightmaps for game levels", image: "piapandora/island.jpg" },
+            { name: "The Scroll", url: "https://piapandora.com/scroll", desc: "Secret scrolls from the past", image: "piapandora/scroll.jpg" },
+            { name: "Pia Story", url: "https://piapandora.com/story", desc: "Choose your own adventure", image: "piapandora/story.jpg" },
+            { name: "Zen Lounge", url: "https://piapandora.com/zen", desc: "Find peacefulness in silence", image: "piapandora/zen.jpg" },
+            { name: "Date Now", url: "https://piapandora.com/datenow", desc: "Milliseconds passed since the Unix Epoch", image: "piapandora/datenow.jpg" },
+            { name: "Pia Storage", url: "https://piapandora.com/storage", desc: "Key-value pair storage interface", image: "piapandora/storage.jpg" },
+            { name: "Vat Dis", url: "https://piapandora.com/vatdis", desc: "Ask AI what something is", image: "piapandora/vatdis.jpg" },
+            { name: "Pia SQL Lab", url: "https://piapandora.com/sql", desc: "Persistent online SQL database", image: "piapandora/sql.jpg" },
+            { name: "Storyteller", url: "https://piapandora.com/storyteller", desc: "Craft epic stories from characters, locations, and story beats", image: "piapandora/storyteller.jpg" },
+            { name: "Ensō - Zen Circle Generator", url: "https://piapandora.com/enso", desc: "Draw Zen circles with the click of a button", image: "piapandora/enso.jpg" },
+            { name: "Pattern Studio", url: "https://piapandora.com/pattern", desc: "Generate tartan, polka dot and stripe patterns for textures", image: "piapandora/pattern.jpg" },
+            { name: "Dialogue Overlay", url: "https://piapandora.com/dialogue", desc: "Dialogue Overlay for Visual Novels", image: "piapandora/dialogue.jpg" },
+            { name: "Color Me", url: "https://piapandora.com/colorme", desc: "Color in a cute character", image: "piapandora/colorme.jpg" },
+            { name: "Poster Creator", url: "https://piapandora.com/poster", desc: "Create stylized posters", image: "piapandora/poster.jpg" },
+            { name: "Stadium", url: "https://piapandora.com/stadium", desc: "Pixel data reader/encoder", image: "piapandora/stadium.jpg" },
+            { name: "Radar Command", url: "https://piapandora.com/radar", desc: "Fire sonar pings to hunt down the enemy", image: "piapandora/radar.jpg" },
+            { name: "Pixel Canvas", url: "https://piapandora.com/pixel", desc: "96 x 54 pixel canvas with 10 color support", image: "piapandora/pixel.jpg" },
+            { name: "Arcadia", url: "https://piapandora.com/arcadia", desc: "Simple and fun arcade game made with HTML canvas", image: "piapandora/arcadia.jpg" },
+			{ name: "Bluebirds Anim", url: "https://piapandora.com/bluebirds", desc: "An animation featuring a desolute background and flying bluebirds", image: "piapandora/bluebirds.jpg" },
+			{ name: "Algo Avatars", url: "https://piapandora.com/algo", desc: "Geometric Vector Customizer", image: "piapandora/algo.jpg" },
+			{ name: "Peanut Hunter", url: "https://piapandora.com/peanut", desc: "Simpsons fan game where you collect bowls of peanuts", image: "piapandora/peanut.jpg" },
+			{ name: "Paper Doll Puppet Rig", url: "https://piapandora.com/paperdoll", desc: "A puppet rig for a cute paper doll", image: "piapandora/paperdoll.jpg" },
+			{ name: "PNG to JPG 720 Resizer", url: "https://piapandora.com/pj720", desc: "An app for preparing 720px JPG thumbnails in bulk", image: "piapandora/pj720.jpg" },
+			{ name: "Doll Sandbox", url: "https://piapandora.com/sandbox", desc: "A sandbox for your favorite doll", image: "piapandora/sandbox.jpg" },
+			{ name: "Grid Crop & Overlay", url: "https://piapandora.com/gridcrop", desc: "Grid based cropping tool for secondary image overlaying", image: "piapandora/gridcrop.jpg" },
+			{ name: "Vertical Image Deck", url: "https://piapandora.com/deck", desc: "Image deck optimized for mobile use", image: "piapandora/deck.jpg" },
+			{ name: "Pia's Dollhouse", url: "https://piapandora.com/dollhouse", desc: "A layered character creator with custom styles and high-res PNG export", image: "piapandora/dollhouse.jpg" },
+			{ name: "URL Extractor", url: "https://piapandora.com/extra", desc: "Parse source code & convert image links to JSON", image: "piapandora/extra.jpg" },
+			{ name: "Super Image Extractor Deck", url: "https://piapandora.com/super", desc: "Extracts image links from source code into a full-screen deck", image: "piapandora/super.jpg" },
+			{ name: "Elements of Portraiture", url: "https://piapandora.com/elements", desc: "Structured portrait & scene specification brief builder", image: "piapandora/elements.jpg" },
+			{ name: "3D Perspective Visualizer", url: "https://piapandora.com/cube", desc: "Real-time 3D cube inspector for visualizing perspective", image: "piapandora/cube.jpg" },
+			{ name: "Let There Be Light", url: "https://piapandora.com/light", desc: "For when you need to use your monitor as a light source", image: "piapandora/light.jpg" },
+			{ name: "Hybrid Image Studio", url: "https://piapandora.com/hybrid", desc: "High-precision canvas layer compositor", image: "piapandora/hybrid.jpg" },
+			{ name: "Tickle Your Memory", url: "https://piapandora.com/memory", desc: "Classic memory game with portraits of the Tickle Trio", image: "piapandora/memory.jpg" },
+			{ name: "StereoView 3D", url: "https://piapandora.com/stereo", desc: "Photo & depth map stereogram generator", image: "piapandora/stereo.jpg" },
+			{ name: "Vision Studio", url: "https://piapandora.com/vision", desc: "High-precision image reverse prompting powered by Vision AI", image: "piapandora/vision.jpg" },
+			{ name: "Smart Shuffle", url: "https://piapandora.com/smart", desc: "Continuous loop shuffle with anti-repetition boundary guard", image: "piapandora/smart.jpg" },
+			{ name: "Russian Alphabet Flashcards", url: "https://piapandora.com/russian", desc: "Learn the Russian Cyrillic alphabet with cute flashcards", image: "piapandora/russian.jpg" },
+			{ name: "cURL to Windows Terminal Converter", url: "https://piapandora.com/curl", desc: "Instantly convert cURL commands (Bash/CMD) into clean Windows PowerShell code", image: "piapandora/curl.jpg" },
+			{ name: "Pia Parkour", url: "https://piapandora.com/parkour", desc: "Retro arcade game featuring procedurally generated maps built with Three.js", image: "piapandora/parkour.jpg" },
+			{ name: "Flipper", url: "https://piapandora.com/flipper", desc: "Swap stereo halves or flip an image horizontally", image: "piapandora/flipper.jpg" },
+			{ name: "Circle & Sphere Calculator", url: "https://piapandora.com/circle", desc: "Type in a radius and get the measurements of a circle/sphere", image: "piapandora/circle.jpg" },
+			{ name: "City Generator", url: "https://piapandora.com/city", desc: "A 3D city generator with CSV import and export", image: "piapandora/city.jpg" },
+			{ name: "SBS to CrossView Player", url: "https://piapandora.com/sbs", desc: "Converts SBS 3D video to CrossView and vice versa", image: "piapandora/sbs.jpg" },
+			{ name: "Life Odds", url: "https://piapandora.com/life", desc: "Your odds of still being alive according to Gompertz’s law", image: "piapandora/life.jpg" },
+			// { name: "Tickle Trio - Showcase", url: "https://tickletrio.pages.dev", desc: "Work in progress...", image: "" },
+			// { name: "Pandora Island - Showcase", url: "https://pandoraisland.pages.dev", desc: "Work in progress...", image: "" },
+			// { name: "Pandora City - Showcase", url: "https://pandoracity.pages.dev", desc: "Work in progress...", image: "" },
+			{ name: "Tickle Trio - Showcase", url: "https://tickletrio.com", desc: "Work in progress...", image: "piapandora/tickletrio-site.jpg" },
+			{ name: "Pandora Island", url: "https://pandoraisland.com", desc: "A peaceful movement meditation", image: "piapandora/pandoraisland-site.jpg" },
+			{ name: "Pandora City", url: "https://pandoracity.com", desc: "Fully modularized version of my Three.js PCG arcade game, with custom map support", image: "piapandora/pandoracity-site.jpg" },
+			{ name: "The Pandora Tree", url: "https://piapandora.com/tree", desc: "Help grow the Pandora Tree", image: "piapandora/tree.jpg" },
+			{ name: "Pia Mirror", url: "https://piapandora.com/mirror", desc: "Reverse engineer and reimagine any image, with Pandorafication support", image: "piapandora/mirror.jpg" },
+			{ name: "Tic-Tac-Toe", url: "https://piapandora.com/tictactoe", desc: "Live multiplayer tic-tac-toe with friends, emotes and spectators", image: "piapandora/tictactoe.jpg" },
+			{ name: "Rainbow Swap", url: "https://piapandora.com/rainbow", desc: "Co-op multiplayer card puzzle: swap neighbours to sort the rainbow together", image: "piapandora/rainbow.jpg" },
+			{ name: "GibberLink Translator", url: "https://piapandora.com/gibberlink", desc: "Encode and decode the AI-to-AI beeping language, with a live spectrogram", image: "piapandora/gibberlink.jpg" },
+			{ name: "Penta Spin", url: "https://piapandora.com/penta", desc: "Random string of five alphanumeric characters", image: "piapandora/penta.jpg" },
+			{ name: "Capy Love", url: "https://piapandora.com/capylove", desc: "2D dual platformer game, inspired by Ambidextro", image: "piapandora/capylove.jpg" },
+        ];
+
+        function createAppCard(app) {
+            const { name, url, desc, image } = app;
+            const displayImage = image || 'piapandora/generic.jpg';
+
+            return `
+                <a href="${url}" target="_blank" class="block group h-full">
+                    <div class="card card-compact bg-base-200 shadow-xl app-card group-hover:bg-base-300 group-hover:-translate-y-2 border-2 border-transparent group-hover:border-slate-100 h-full overflow-hidden">
+                        <figure class="px-2 pt-2 pb-0">
+                            <img src="${displayImage}" 
+                                 alt="${name}" 
+                                 class="rounded-xl opacity-80 group-hover:opacity-100 transition duration-500 shadow-inner object-cover w-full h-[150px]" />
+                        </figure>
+                        <div class="card-body pt-3 pb-5 px-4 gap-1">
+                            <h2 class="card-title text-lg font-bold text-slate-100 tracking-tight leading-tight">${name}</h2>
+                            <p class="text-sm leading-normal opacity-60 font-normal">
+                                ${desc || "Digital Experiment."}
+                            </p>
+                        </div>
+                    </div>
+                </a>
+            `;
+        }
+
+        const gallery = document.getElementById('gallery');
+        gallery.innerHTML = apps.map(app => createAppCard(app)).join('');
+    </script>
+</body>
+</html>

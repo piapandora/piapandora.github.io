@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Three Card Hold'em</title>
+	<link rel="icon" type="image/png" href="misc/icons8-feather-55.png">
+	<style>
+		body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin: 0;
+            padding: 0;
+            background-color: #3C3C3C;
+			/* code below disables mouse-select behaviour */
+			user-select: none;
+			-moz-user-select: none;
+			-webkit-user-drag: none;
+			-webkit-user-select: none;
+			-ms-user-select: none;
+        }
+
+		main {
+			color: #eee;
+			font-size: 1.35rem;
+			font-style: italic;
+			display: flex;
+			justify-content: space-evenly;
+		}
+		
+		img {
+			width: 360px;
+			height: 480px;
+			border: 12px solid rgba(0, 0, 0, 1);
+			border-radius: 10px;
+        }
+		
+		.menu-bar {
+			display: flex;
+			justify-content: center;
+			margin: 0 auto;
+		}
+
+		.menu-btn {
+			border: none;
+			border-radius: 0;
+			background-color: #1F2020;
+			width: 20px;
+			height: 20px;
+			padding-top: 10px;
+			padding-bottom: 10px;
+			padding-left: 20px;
+			padding-right: 20px;
+			cursor: pointer;
+		}
+
+		.border-to-yellow {
+			border-color: rgba(255, 255, 0, 1);
+			transition: none;
+		}
+
+		.border-to-black {
+			border-color: rgba(0, 0, 0, 1);
+			transition: border-color 1.3s ease;
+		}
+
+		#cards {
+			height: 640px;
+			display: flex;
+			justify-content: space-evenly;
+            background-color: #3C3C3C;
+			cursor: pointer;
+		}
+		
+		#card1, #card2, #card3 {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			margin-left: 16px;
+			margin-right: 16px;
+		}
+
+		.text-to-yellow {
+			color: #ffff00;
+			transition: none;
+		}
+
+		.text-to-white {
+			color: #eee;
+			transition: color 1.3s ease;
+		}
+						
+		#card1-name, #card2-name, #card3-name {
+			padding-bottom: 15px;
+		}
+
+		#menu, #footer {
+			background-color: #1F2020;
+			text-align: center;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			width: 100%;
+			max-width: 1280px;
+			height: 40px;
+		}
+
+		#title {
+			color: #ffffff;
+			font-size: 1rem;
+			font-weight: bold;
+            background-color: #1F2020;
+			text-align: center;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			width: 1160px;
+			height: 40px;
+		}
+
+		#button {
+			color: #dddddd;
+			font-size: 1rem;
+			font-weight: bold;
+            background-color: #1F2020;
+			text-align: center;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			width: 1160px;
+			height: 40px;
+			cursor: pointer;
+		}
+
+		@keyframes fadeIn {
+			0% { opacity: 0 }
+			20% { opacity: 0 }
+			100% { opacity: 1 }
+		}
+		
+		@keyframes fadeOut {
+			0% { opacity: 1 }
+			100% { opacity: 0 }
+		}
+
+		.fadeIn1 {
+			opacity: 0;
+			transition: opacity ease-in-out;
+			animation: fadeIn 2s .3s forwards;
+		}
+		
+		.fadeIn2 {
+			opacity: 0;
+			transition: opacity ease-in-out;
+			animation: fadeIn 2s 1.3s forwards;
+		}
+		
+		.fadeIn3 {
+			opacity: 0;
+			transition: opacity ease-in-out;
+			animation: fadeIn 2s 2.3s forwards;
+		}
+
+		.fadeOut {
+			opacity: 1;
+			transition: opacity ease-in-out;
+			animation: fadeOut 1s .3s forwards;
+		}
+    </style>
+</head>
+<body>
+	<header class="menu-bar" id="menu">
+		<img src="misc/icons8-home-32.png" class="menu-btn" id="home-btn">
+		<div id="title"></div>
+		<img src="misc/icons8-fullscreen-32.png" class="menu-btn" id="full-btn">
+	</header>
+	
+	<main>
+		<div id="cards">
+			<div id="card1">
+				<div id="card1-name"></div>
+				<img id="one" alt="image one">
+			</div>
+			<div id="card2">
+				<div id="card2-name"></div>
+				<img id="two" alt="image two">
+			</div>
+			<div id="card3">
+				<div id="card3-name"></div>
+				<img id="three" alt="image three">
+			</div>
+		</div>
+	</main>
+
+	<footer class="menu-bar" id="footer">
+		<img src="misc/icons8-blank-32.png" class="menu-btn" id="blnk-btn">
+		<div id="button"></div>
+		<img src="misc/icons8-refresh-32.png" class="menu-btn" id="gall-btn">
+	</footer>
+
+	<script>
+		let backUrls = [
+			'misc/card-back-red.png',
+			'misc/card-back-purple.png',
+			'misc/card-back-orange.png',
+			'misc/card-back-green.png',
+			'misc/card-back-blue.png'
+		];
+		
+		let deckOfCards = [
+			'deck/ace-of-spades.png','deck/ace-of-hearts.png','deck/ace-of-diamonds.png','deck/ace-of-clubs.png',
+			'deck/king-of-spades.png','deck/king-of-hearts.png','deck/king-of-diamonds.png','deck/king-of-clubs.png',
+			'deck/queen-of-spades.png','deck/queen-of-hearts.png','deck/queen-of-diamonds.png','deck/queen-of-clubs.png',
+			'deck/jack-of-spades.png','deck/jack-of-hearts.png','deck/jack-of-diamonds.png','deck/jack-of-clubs.png',
+			'deck/10-of-spades.png','deck/10-of-hearts.png','deck/10-of-diamonds.png','deck/10-of-clubs.png',
+			'deck/9-of-spades.png','deck/9-of-hearts.png','deck/9-of-diamonds.png','deck/9-of-clubs.png',			
+			'deck/8-of-spades.png','deck/8-of-hearts.png','deck/8-of-diamonds.png','deck/8-of-clubs.png',
+			'deck/7-of-spades.png','deck/7-of-hearts.png','deck/7-of-diamonds.png','deck/7-of-clubs.png',
+			'deck/6-of-spades.png','deck/6-of-hearts.png','deck/6-of-diamonds.png','deck/6-of-clubs.png',
+			'deck/5-of-spades.png','deck/5-of-hearts.png','deck/5-of-diamonds.png','deck/5-of-clubs.png',
+			'deck/4-of-spades.png','deck/4-of-hearts.png','deck/4-of-diamonds.png','deck/4-of-clubs.png',
+			'deck/3-of-spades.png','deck/3-of-hearts.png','deck/3-of-diamonds.png','deck/3-of-clubs.png',
+			'deck/2-of-spades.png','deck/2-of-hearts.png','deck/2-of-diamonds.png','deck/2-of-clubs.png'
+		];
+
+		let cardUrl = randomItem(backUrls);
+		let oneUrls = deckOfCards;
+		let twoUrls = deckOfCards;
+		let threeUrls = deckOfCards;
+		let quotes = ["Check Your Hole Cards"];
+		let newOneUrls = [];
+		let newTwoUrls = [];
+		let newThreeUrls = [];
+		let newQuotes = [];
+		let newQuotesOff = [];
+
+		let titles = [
+			"Three Card Hold'em",
+			'Choose Card To Hold',
+			'Gallery Mode'
+		];
+		
+		let buttons = [
+			'Click Here To Begin',
+			'Shuffle Cards?'
+		];
+
+		let cardNames = [
+			'- FLOP -',
+			'- TURN -',
+			'- RIVER -'
+		];
+
+		let devMode = false;
+		/*let devMode = false;*/
+		let mainMenu = true;
+		let offline = false;
+		let gimbals = false;
+		let gallery = false;
+		let galleryInterval;
+		let galleryTimeout;
+		let offlock = 0;
+		let goldilocks = 0;
+		let maxiNova = false;
+		let firstShuffle = true;
+		let selectionMade = false;
+		let selectedCard;
+
+		const menuElement = document.getElementById('menu');
+		const homeBtnElement = document.getElementById('home-btn');
+		const titleElement = document.getElementById('title');
+		const fullBtnElement = document.getElementById('full-btn');
+			
+		const cardsElement = document.getElementById('cards');
+		const card1Element = document.getElementById('card1');
+		const card2Element = document.getElementById('card2');
+		const card3Element = document.getElementById('card3');
+					
+		const card1nameElement = document.getElementById('card1-name');
+		const card2nameElement = document.getElementById('card2-name');
+		const card3nameElement = document.getElementById('card3-name');
+					
+		const oneElement = document.getElementById('one');
+        const twoElement = document.getElementById('two');
+        const threeElement = document.getElementById('three');
+		
+		const footerElement = document.getElementById('footer');
+		const blnkBtnElement = document.getElementById('blnk-btn');
+		const buttonElement = document.getElementById('button');
+		const gallBtnElement = document.getElementById('gall-btn');
+
+		function initialize() {
+			fetchNewOne();
+			fetchNewTwo();
+			fetchNewThree();
+			fetchNewQuotes();
+			fetchNewQuotesOff();
+
+			card1nameElement.style.display = 'none';
+            card2nameElement.style.display = 'none';
+            card3nameElement.style.display = 'none';
+			
+            titleElement.textContent = titles[0];
+            oneElement.src = cardUrl;
+			twoElement.src = cardUrl;
+			threeElement.src = cardUrl;
+            buttonElement.textContent = buttons[0];
+
+			card1Element.classList.add('fadeIn1');
+			card2Element.classList.add('fadeIn2');
+			card3Element.classList.add('fadeIn3');
+		
+			titleElement.addEventListener('click', function() {
+				goldilocks++;
+				if (goldilocks === 10) {
+					if (mainMenu) {
+						gimbals = true;
+						gimbal();
+					} else {
+						galleryToggle();
+					}
+				} else if ((goldilocks >= 15) && (goldilocks % 5 === 0)){
+					galleryToggle();
+				}
+			});
+
+			cardsElement.addEventListener('click', function() {
+				if (mainMenu) {
+					shuffle();
+				}
+			});
+
+			homeBtnElement.addEventListener('mouseenter', function() {
+				this.src = "misc/icons8-home-yellow-32.png";
+			});
+			
+			homeBtnElement.addEventListener('mouseleave', function() {
+				this.src = "misc/icons8-home-32.png";
+			});
+
+			homeBtnElement.addEventListener('click', () => {
+				location.reload();
+			});
+
+			fullBtnElement.addEventListener('mouseenter', function() {
+				this.src = "misc/icons8-fullscreen-yellow-32.png";
+			});
+			
+			fullBtnElement.addEventListener('mouseleave', function() {
+				this.src = "misc/icons8-fullscreen-32.png";
+			});
+
+			fullBtnElement.addEventListener('click', () => {
+				if (document.fullscreenElement) {
+					document.exitFullscreen();
+				} else {
+					document.documentElement.requestFullscreen();
+				}
+			});
+
+			gallBtnElement.addEventListener('mouseenter', function() {
+				this.src = "misc/icons8-refresh-yellow-32.png";
+			});
+			
+			gallBtnElement.addEventListener('mouseleave', function() {
+				this.src = "misc/icons8-refresh-32.png";
+			});
+						
+			gallBtnElement.addEventListener('click', () => {
+				galleryToggle();
+			});
+
+			blnkBtnElement.addEventListener('mouseenter', function() {
+				if (!gallery) {
+					buttonElement.style.color = "#ffff00";
+				}
+			});
+			
+			blnkBtnElement.addEventListener('mouseleave', function() {
+				buttonElement.style.color = "#dddddd";
+			});
+
+			blnkBtnElement.addEventListener('click', function() {
+				if (!selectionMade && !gallery) {
+					shuffle();
+				}
+			});
+
+			buttonElement.addEventListener('mouseenter', function() {
+				if (!gallery) {
+					this.style.color = "#ffff00";
+				}
+			});
+			
+			buttonElement.addEventListener('mouseleave', function() {
+				this.style.color = "#dddddd";
+			});
+
+			buttonElement.addEventListener('click', function() {
+				if (!selectionMade && !gallery) {
+					shuffle();
+				}
+			});
+
+			/*setTimeout(function() {
+				if (!mainMenu || gimbals) return;
+
+				const selection = prompt("Texas or Omaha?").trim();
+
+				if (selection.toLowerCase() === "bridge") {
+					gimbal();
+					console.log("Neither Texas nor Omaha was selected!");
+				} else if (selection.toLowerCase() === "texas") {
+					console.log("Texas Hold'em was selected.");
+				} else if (selection.toLowerCase() === "omaha") {
+					console.log("Omaha Hold'em was selected.");
+				}
+			}, 10000);*/
+
+			document.addEventListener('keydown', (event) => {
+				if (event.code === 'Space' || event.code === 'KeyW' || event.code === 'ArrowUp') {
+					event.preventDefault();
+					if (!selectionMade && !gallery) {
+						shuffle();
+					} else {
+						galleryToggle();
+					}
+				} else if (event.code === 'KeyA' || event.code === 'ArrowLeft') {
+					event.preventDefault();
+					if (!selectionMade && !gallery) {
+						one();
+					}
+				} else if (event.code === 'KeyS' || event.code === 'ArrowDown') {
+					event.preventDefault();
+					if (!selectionMade && !gallery) {
+						two();
+					}
+				} else if (event.code === 'KeyD' || event.code === 'ArrowRight') {
+					event.preventDefault();
+					if (!selectionMade && !gallery) {
+						three();
+					}
+				} else if (event.code === 'KeyH') {
+					event.preventDefault();
+					if (mainMenu && !gimbals) {
+						offlock++;
+						if (offlock === 30) {
+							offline = true;
+							titleElement.style.color = '#ffff00';
+							setTimeout(function() {
+								titleElement.style.color = '#ffffff';
+							}, 300);
+						} else if (offlock === 70) {
+							titleElement.style.color = '#ff8000';
+							setTimeout(function() {
+								titleElement.style.color = '#ffffff';
+							}, 300);
+						} else if (offlock === 110) {
+							maxiNova = true;
+							titleElement.style.color = '#ff0000';
+							setTimeout(function() {
+								titleElement.style.color = '#ffffff';
+							}, 300);
+						} else if (offlock === 150 && devMode) {
+							gimbals = true;
+							gimbal();
+							galleryToggle();
+						}
+					}
+				}
+			}, { passive: false });
+
+			card1Element.addEventListener('click', function() {
+				if (!selectionMade && !gallery) one();
+			});
+ 		
+			card2Element.addEventListener('click', function() {
+				if (!selectionMade && !gallery) two();
+			});
+		
+			card3Element.addEventListener('click', function() {
+				if (!selectionMade && !gallery)	three();
+			});
+		}
+
+		function randomItem(array) {
+            return array[Math.floor(Math.random() * array.length)];
+        }
+
+		function galleryToggle() {
+			if (!selectionMade && !gallery) {
+				gallery = true;
+				
+				titleElement.textContent = titles[2];
+				buttonElement.textContent = "";
+				
+				shuffle();
+
+				galleryInterval = setInterval(function() {
+					shuffle();
+				}, 8000);
+			} else {
+				clearInterval(galleryInterval);
+				clearTimeout(galleryTimeout);
+				
+				gallery = false;
+								
+				titleElement.textContent = titles[1];
+				buttonElement.textContent = buttons[1];
+			}
+		}
+		
+		function fetchNewOne() {
+			fetch('misc/one.json')
+			.then(res => {
+				if (!res.ok) {
+				throw new Error(`Failed to fetch: ${res.status} ${res.statusText}`);
+				}
+				return res.json();
+			})
+			.then(data => {
+				if (!data || data.length === 0) {
+				console.warn("No data in one.json");
+				} else {
+				newOneUrls = data;
+				/*console.log("Loaded URLs:", newOneUrls);*/
+				}
+			})
+			.catch(err => {
+				console.error("Failed to load three.json:", err);
+			});
+		}
+
+		function fetchNewTwo() {
+			fetch('misc/two.json')
+			.then(res => {
+				if (!res.ok) {
+				throw new Error(`Failed to fetch: ${res.status} ${res.statusText}`);
+				}
+				return res.json();
+			})
+			.then(data => {
+				if (!data || data.length === 0) {
+				console.warn("No data in two.json");
+				} else {
+				newTwoUrls = data;
+				/*console.log("Loaded URLs:", newTwoUrls);*/
+				}
+			})
+			.catch(err => {
+				console.error("Failed to load two.json:", err);
+			});
+		}
+
+		function fetchNewThree() {
+			fetch('misc/three.json')
+			.then(res => {
+				if (!res.ok) {
+				throw new Error(`Failed to fetch: ${res.status} ${res.statusText}`);
+				}
+				return res.json();
+			})
+			.then(data => {
+				if (!data || data.length === 0) {
+				console.warn("No data in three.json");
+				} else {
+				newThreeUrls = data;
+				/*console.log("Loaded URLs:", newThreeUrls);*/
+				}
+			})
+			.catch(err => {
+				console.error("Failed to load three.json:", err);
+			});
+		}
+
+		function fetchNewQuotes() {
+			fetch('misc/quotes.json')
+			.then(res => {
+				if (!res.ok) {
+				throw new Error(`Failed to fetch: ${res.status} ${res.statusText}`);
+				}
+				return res.json();
+			})
+			.then(data => {
+				if (!data || data.length === 0) {
+				console.warn("No data in quotes.json");
+				} else {
+				newQuotes = data;
+				/*console.log("Loaded Quotes:", newQuotes);*/
+				}
+			})
+			.catch(err => {
+				console.error("Failed to load quotes.json:", err);
+			});
+		}
+
+		function fetchNewQuotesOff() {
+			fetch('misc/quotes-offline.json')
+			.then(res => {
+				if (!res.ok) {
+				throw new Error(`Failed to fetch: ${res.status} ${res.statusText}`);
+				}
+				return res.json();
+			})
+			.then(data => {
+				if (!data || data.length === 0) {
+				console.warn("No data in quotes-offline.json");
+				} else {
+				newQuotesOff = data;
+				/*console.log("Loaded Quotes:", newQuotesOff);*/
+				}
+			})
+			.catch(err => {
+				console.error("Failed to load quotes-offline.json:", err);
+			});
+		}
+
+		function gimbal() {
+			let one3PadUrls = generate3PadUrls(1, 237, 'one/petra', 'PETRA');
+			let two3PadUrls = generate3PadUrls(1, 239, 'two/pia', 'PIA');
+			let three3PadUrls = generate3PadUrls(1, 229, 'three/luna', 'LUNA');
+			
+			let one5PadUrls = generate5PadUrls(1, 130, 'one/petra-comfy', 'PETRA');
+			let two5PadUrls = generate5PadUrls(1, 130, 'two/pia-comfy', 'PIA');
+			let three5PadUrls = generate5PadUrls(1, 130, 'three/luna-comfy', 'LUNA');
+
+			let one5Pad2Urls= generate5PadUrls(1, 1186, 'one/petra-one', 'ONE');
+			let two5Pad2Urls = generate5PadUrls(1, 1186, 'two/pia-two', 'TWO');
+			let three5Pad2Urls = generate5PadUrls(1, 1186, 'three/luna-three', 'THREE');
+
+			let one5Pad3Urls = generate5PadUrls(1, 183, 'one/petra-new', 'PETRA');
+			let two5Pad3Urls = generate5PadUrls(1, 167, 'two/pia-new', 'PIA');
+			let three5Pad3Urls = generate5PadUrls(1, 169, 'three/luna-new', 'LUNA');
+			
+			let pony5PadUrls = generate5PadUrls(1, 565, 'two/pony', 'PONY');
+
+			if (offline) {
+				document.title = String.fromCharCode(
+					84, 105, 99, 107, 108, 101, 32, 84, 114, 105, 111, 32, 45, 32, 72, 111, 109, 101, 32, 69, 100, 105, 116, 105, 111, 110
+				);
+				
+				cardUrl = 'misc/card-back-off.png';
+				
+				cardNames = [
+				"- PETRA -",
+				"- PIA -",
+				"- LUNA -"
+				];
+
+				if (maxiNova) {
+					oneUrls = [...one3PadUrls, ...one5PadUrls, ...one5Pad2Urls, ...one5Pad3Urls, ...pony5PadUrls];
+					twoUrls = [...two3PadUrls, ...two5PadUrls, ...two5Pad2Urls, ...two5Pad3Urls, ...pony5PadUrls];
+					threeUrls = [...three3PadUrls, ...three5PadUrls, ...three5Pad2Urls, ...three5Pad3Urls, ...pony5PadUrls];
+					quotes = [...newQuotesOff];
+				} else {
+					oneUrls = [...one5Pad2Urls];
+					twoUrls = [...two5Pad2Urls];
+					threeUrls = [...three5Pad2Urls];
+					quotes = [...newQuotes];
+				}
+			} else {
+				document.title = String.fromCharCode(
+					84, 105, 99, 107, 108, 101, 32, 84, 114, 105, 111
+				);
+
+				cardUrl = 'misc/card-back.png';
+
+				cardNames = [
+				"- ONE -",
+				"- TWO -",
+				"- THREE -"
+				];
+
+				oneUrls = newOneUrls;
+				twoUrls = newTwoUrls;
+				threeUrls = newThreeUrls;
+				quotes = newQuotes;
+			}
+
+			titles = [
+				String.fromCharCode(80, 105, 97, 32, 80, 97, 110, 100, 111, 114, 97, 39, 115, 32, 84, 105, 99, 107, 108, 101, 32, 84, 114, 105, 111),
+				String.fromCharCode(67, 104, 111, 111, 115, 101, 32, 89, 111, 117, 114, 32, 84, 105, 99, 107, 108, 101),
+				String.fromCharCode(84, 105, 99, 107, 108, 101, 32, 84, 114, 105, 111, 32, 84, 86)
+			];
+			
+			function generate3PadUrls(start, end, folder, name) {
+				const urls = [];
+				for (let i = start; i <= end; i++) {
+					const number = String(i).padStart(3, '0');
+					urls.push(`${folder}/${name}-${number}.png`);
+				}
+				return urls;
+			}
+			
+			function generate5PadUrls(start, end, folder, name) {
+				const urls = [];
+				for (let i = start; i <= end; i++) {
+					const number = String(i).padStart(5, '0');
+					urls.push(`${folder}/${name}_${number}_.png`);
+				}
+				return urls;
+			}
+
+			function generatePadlessNoNameUrls(start, end, folder) {
+				const urls = [];
+				for (let i = start; i <= end; i++) {
+					urls.push(`${folder}/${i}.jpeg`);
+				}
+				return urls;
+			}
+
+			function generate3PadNoNameUrls(start, end, folder) {
+				const urls = [];
+				for (let i = start; i <= end; i++) {
+					const number = String(i).padStart(3, '0');
+					urls.push(`${folder}/${number}.jpg`);
+				}
+				return urls;
+			}
+
+			buttons = [
+			"Click Here To Begin",
+			"Shuffle Trio?"
+			]
+			
+            titleElement.textContent = titles[0];
+            oneElement.src = cardUrl;
+			twoElement.src = cardUrl;
+			threeElement.src = cardUrl;
+            buttonElement.textContent = buttons[0];
+		}
+
+		function shuffle() {
+			firstShuffle = true;
+			selectionMade = true;
+			selectedCard = null;
+
+			if (gimbals && !offline) {
+				alert(
+					String.fromCharCode(
+						10, 
+						87, 101, 108, 99, 111, 109, 101, 32, 116, 111, 32, 80, 105, 97, 32, 80, 97, 110, 100, 111, 114, 97, 39, 115, 32, 84, 105, 99, 107, 108, 101, 32, 84, 114, 105, 111, 33, 10, 10,
+						84, 104, 105, 115, 32, 97, 112, 112, 32, 102, 101, 97, 116, 117, 114, 101, 115, 32, 115, 117, 103, 103, 101, 115, 116, 105, 118, 101, 32, 97, 114, 116, 105, 115, 116, 105, 99, 32, 99, 111, 110, 116, 101, 110, 116, 46, 10, 10,
+						66, 121, 32, 99, 111, 110, 116, 105, 110, 117, 105, 110, 103, 44, 32, 121, 111, 117, 32, 99, 111, 110, 102, 105, 114, 109, 32, 121, 111, 117, 39, 114, 101, 32, 49, 56, 32, 111, 114, 32, 111, 108, 100, 101, 114, 46
+					)
+				);
+				gimbals = false;
+			}
+
+			if (!mainMenu) {
+				card1Element.classList.remove('fadeIn1');
+				card2Element.classList.remove('fadeIn1');
+				card3Element.classList.remove('fadeIn1');
+				card2Element.classList.remove('fadeIn2');
+				card3Element.classList.remove('fadeIn3');
+				card1Element.classList.remove('fadeOut');
+				card2Element.classList.remove('fadeOut');
+				card3Element.classList.remove('fadeOut');
+							
+				void buttonElement.offsetWidth;
+				
+				card1Element.classList.add('fadeOut');
+				card2Element.classList.add('fadeOut');
+				card3Element.classList.add('fadeOut');
+				
+				setTimeout(function() {
+					generate();
+					
+					setTimeout(function() {
+						selectionMade = false;
+					}, 4000);
+				}, 1300);
+			} else {
+				generate();
+
+				setTimeout(function() {
+					selectionMade = false;
+				}, 4000);
+			}
+
+			mainMenu = false;
+		}
+		
+		function one() {
+			if (selectionMade || mainMenu) return;
+			selectionMade = true;
+			selectedCard = 'one';
+
+			oneElement.classList.remove('border-to-black');
+			oneElement.classList.add('border-to-yellow');
+			card1Element.classList.remove('text-to-white');
+			card1Element.classList.add('text-to-yellow');
+
+			setTimeout(function() {
+				oneElement.classList.remove('border-to-yellow');
+				oneElement.classList.add('border-to-black');
+				card1Element.classList.remove('text-to-yellow');
+				card1Element.classList.add('text-to-white');
+
+				generate();
+			}, 2000);
+								
+			card2Element.classList.add('fadeOut');
+			card3Element.classList.add('fadeOut');
+					
+			setTimeout(function() {
+				selectionMade = false;
+			}, 4000);
+		}
+
+		function two() {
+			if (selectionMade || mainMenu) return;
+			selectionMade = true;
+			selectedCard = 'two';
+			
+			twoElement.classList.remove('border-to-black');
+			twoElement.classList.add('border-to-yellow');
+			card2Element.classList.remove('text-to-white');
+			card2Element.classList.add('text-to-yellow');
+			
+			setTimeout(function() {
+				twoElement.classList.remove('border-to-yellow');
+				twoElement.classList.add('border-to-black');
+				card2Element.classList.remove('text-to-yellow');
+				card2Element.classList.add('text-to-white');
+
+				generate();
+			}, 2000);
+
+			card1Element.classList.add('fadeOut');
+			card3Element.classList.add('fadeOut');
+				
+			setTimeout(function() {
+				selectionMade = false;
+			}, 4000);
+		}
+
+		function three() {
+			if (selectionMade || mainMenu) return;
+			selectionMade = true;
+			selectedCard = 'three';
+
+			threeElement.classList.remove('border-to-black');
+			threeElement.classList.add('border-to-yellow');
+			card3Element.classList.remove('text-to-white');
+			card3Element.classList.add('text-to-yellow');
+			
+			setTimeout(function() {
+				threeElement.classList.remove('border-to-yellow');
+				threeElement.classList.add('border-to-black');
+				card3Element.classList.remove('text-to-yellow');
+				card3Element.classList.add('text-to-white');
+
+				generate();
+			}, 2000);
+					
+			card1Element.classList.add('fadeOut');
+			card2Element.classList.add('fadeOut');
+				
+			setTimeout(function() {
+				selectionMade = false;
+			}, 4000);
+		}
+
+        function generate() {
+			if (!gallery) {
+				titleElement.textContent = titles[1];
+				buttonElement.textContent = buttons[1];
+			} else {
+				titleElement.textContent = titles[2];
+
+				buttonElement.textContent = randomItem(quotes);
+				buttonElement.classList.remove('fadeOut');
+				buttonElement.classList.remove('fadeIn1');
+				
+				void buttonElement.offsetWidth;
+
+				buttonElement.classList.add('fadeIn1');
+				
+				const delay = !mainMenu ? 6700 : 8000;
+
+				galleryTimeout = setTimeout(function() {
+					buttonElement.classList.remove('fadeIn1');
+					buttonElement.classList.remove('fadeOut');
+					
+					void buttonElement.offsetWidth;
+
+					buttonElement.classList.add('fadeOut');
+				}, delay);
+			}
+			
+            card1nameElement.style.display = 'block';
+            card2nameElement.style.display = 'block';
+            card3nameElement.style.display = 'block';
+
+			card1nameElement.textContent = cardNames[0];
+			card2nameElement.textContent = cardNames[1];
+			card3nameElement.textContent = cardNames[2];
+		
+			card1Element.classList.remove('fadeIn1', 'fadeOut');
+    		card2Element.classList.remove('fadeIn1', 'fadeIn2', 'fadeOut');
+    		card3Element.classList.remove('fadeIn1', 'fadeIn3', 'fadeOut');
+						
+			void cardsElement.offsetWidth;
+
+			if (selectedCard !== 'one') {
+				oneElement.src = randomItem(oneUrls);
+				card1Element.classList.add('fadeIn1');
+			}
+
+			if (selectedCard !== 'two') {
+				twoElement.src = randomItem(twoUrls);
+				if (firstShuffle) {
+					card2Element.classList.add('fadeIn2');
+				} else {
+					card2Element.classList.add('fadeIn1');
+				}
+			}
+
+			if (selectedCard !== 'three') {
+				threeElement.src = randomItem(threeUrls);
+				if (firstShuffle) {
+					card3Element.classList.add('fadeIn3');
+				} else {
+					card3Element.classList.add('fadeIn1');
+				}
+			}
+
+			firstShuffle = false;
+		}
+
+	initialize();
+    </script>
+</body>
+</html>
