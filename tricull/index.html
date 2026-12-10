@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tri Culler</title>
+<meta name="description" content="Takes the triangles nobody can ever see out of a 3D model (GLB), in your browser. Nothing is uploaded.">
+<link rel="icon" type="image/png" href="https://www.piapandora.com/tickletrio/misc/icons8-feather-55.png">
+<!-- Tri Culler (10 Dec 2026): drop a .glb, see which triangles can never be seen (red), download the model without them.
+     Everything runs in this page; the model never leaves the computer. three.js r170 (MIT), three-mesh-bvh (MIT), Nunito (OFL). -->
+<script type="importmap">{ "imports": { "three": "./lib/three.module.js" } }</script>
+<style>
+@font-face{font-family:Nunito;font-weight:700;src:url(fonts/nunito-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:Nunito;font-weight:800;src:url(fonts/nunito-latin-800-normal.woff2) format('woff2')}
+:root{--cream:#fff8eb;--ink:#4a3b32;--soft:#7a6a5c;--orange:#f08a24;--orange-d:#c96d12;--line:#ecdcc4;--red:#e83b3b}
+html,body{margin:0;height:100%;overflow:hidden;background:#dfe7ee;font-family:Nunito,Arial,sans-serif;font-weight:700;color:var(--ink)}
+canvas{display:block;touch-action:none}
+button{font:inherit;font-weight:800;background:var(--orange);color:#fff;border:0;border-radius:12px;padding:8px 15px;cursor:pointer;white-space:nowrap}
+button:hover{background:var(--orange-d)} button.ghost{background:transparent;color:var(--orange-d);border:2px solid var(--line)} button.ghost:hover{background:#fff}
+button:disabled{opacity:.45;cursor:default}
+.card{background:var(--cream);border-radius:20px;box-shadow:0 10px 40px rgba(0,0,0,.18)}
+#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:6;background:rgba(40,30,25,.28)}
+#start .card{padding:26px 32px;max-width:520px;width:calc(100vw - 48px);max-height:calc(100vh - 48px);overflow:auto;box-sizing:border-box}
+h1{margin:0;color:var(--orange);font-size:34px;font-weight:800;line-height:1.1} h1 small{display:block;color:var(--soft);font-size:15px;font-weight:700;margin-top:4px}
+p{margin:10px 0;font-size:15px;line-height:1.45}
+#drop{margin:16px 0 6px;border:3px dashed var(--line);border-radius:16px;padding:26px 14px;text-align:center;cursor:pointer;color:var(--soft);font-size:16px;background:#fff}
+#drop b{color:var(--orange-d)} #drop.over,body.over #drop{border-color:var(--orange);background:#fff3e2}
+.opts{margin-top:12px;font-size:14px} .opts label{display:flex;gap:9px;align-items:flex-start;margin:8px 0;cursor:pointer;line-height:1.35} .opts input{margin-top:3px;accent-color:var(--orange)}
+.opts span{color:var(--soft);font-weight:700} .opts b{font-weight:800;color:var(--ink)}
+details{margin-top:12px;font-size:14px;color:var(--soft)} summary{cursor:pointer;color:var(--orange-d);font-weight:800} details p{font-size:14px}
+#bar{position:fixed;left:50%;top:16px;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:8px;background:rgba(40,30,25,.82);color:#fff;padding:10px 16px;border-radius:16px;font-size:14px;z-index:4;max-width:94vw;text-align:center}
+#bar div{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:baseline} #bar span{opacity:.75} #bar b{font-size:16px}
+#panel{position:fixed;right:16px;top:16px;width:300px;max-height:calc(100vh - 32px);overflow:auto;padding:18px 20px;display:none;z-index:4;box-sizing:border-box}
+#panel h2{margin:0 0 2px;font-size:20px;font-weight:800;word-break:break-all} #panel .sub{color:var(--soft);font-size:13px;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-size:14px} td{padding:5px 0;border-top:1px solid var(--line);vertical-align:top} td:first-child{color:var(--soft);padding-right:10px;white-space:nowrap}
+td.big{font-size:17px;font-weight:800;color:var(--ink)} .red{color:var(--red)}
+#progress{margin:12px 0 4px;height:10px;border-radius:99px;background:#f1e4d0;overflow:hidden;display:none} #progress i{display:block;height:100%;width:0;background:var(--orange);transition:width .15s}
+#state{font-size:14px;color:var(--soft);margin:8px 0;line-height:1.4}
+#panel .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px} #dl{width:100%}
+#note{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:rgba(40,30,25,.85);color:#fff;padding:10px 20px;border-radius:14px;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:7;max-width:90vw;text-align:center}
+#credit{position:fixed;left:14px;bottom:10px;font-size:12px;color:rgba(60,50,40,.55);z-index:3} #credit a{color:inherit}
+body.dark #credit{color:rgba(255,255,255,.45)}
+@media (max-width:760px){#panel{left:12px;right:12px;width:auto;top:auto;bottom:12px;max-height:45vh}#bar{top:8px;padding:8px 10px}#bar span{display:none}}
+</style>
+</head>
+<body>
+<div id="note"></div>
+<div id="bar"><div><b id="barName">Model</b> <span>Drag turns it · wheel zooms · E / Q up, down · R red · right mouse hides this</span></div>
+  <div><button id="spinBtn">Turntable: off</button><button id="podBtn">Podium: on</button><button id="bgBtn">Backdrop: light</button><button id="redBtn">Red: shown (R)</button><button id="shotBtn">Picture (Enter)</button></div></div>
+<div id="panel" class="card">
+  <h2 id="pName">model.glb</h2><div class="sub" id="pSub"></div>
+  <div id="progress"><i></i></div><div id="state"></div>
+  <table id="stats"></table>
+  <div class="row"><button id="dl" disabled>Download the culled GLB</button></div><div class="sub" id="dlName" style="margin:6px 0 0;text-align:center;word-break:break-all"></div>
+  <div class="row"><button class="ghost" id="newBtn" style="width:100%">Another model…</button></div>
+  <div class="opts" style="margin-top:14px">
+    <label><input type="checkbox" id="optGround2"> <span><b>Stands on the ground</b> at its origin, seen from above it</span></label>
+    <label><input type="checkbox" id="optBacks2"> <span><b>Back faces are never drawn</b> (my engine culls them)</span></label>
+    <button class="ghost" id="rerun" style="display:none">Run again with these settings</button>
+  </div>
+</div>
+<div id="start"><div class="card">
+  <h1>Tri Culler<small>Takes out the triangles nobody can ever see</small></h1>
+  <p>Drop a 3D model (<b>.glb</b>). Tri Culler looks at it from about 400 places, checks every triangle that looks hidden with rays, and shows what can go in <b class="red" style="color:var(--red)">red</b>: faces buried inside other parts, undersides resting on the ground, backs pressed together. Then download the model without them.</p>
+  <p style="color:var(--soft)">It all happens in this page: your model is never uploaded anywhere.</p>
+  <div id="drop"><b>Drop a .glb here</b><br>or click to choose one</div><input type="file" id="file" accept=".glb,model/gltf-binary" hidden>
+  <div class="opts">
+    <label><input type="checkbox" id="optGround" checked> <span><b>Stands on the ground</b> at its origin (0, 0, 0) and is seen from above it, like a building or a tree in a game. Untick for things seen from every side, below too (a floating island, a spaceship, a ring).</span></label>
+    <label><input type="checkbox" id="optBacks"> <span><b>Back faces are never drawn</b> (backface culling in my engine). Removes more. Leave unticked to follow each material's own setting, which is how most viewers draw a glTF (Blender exports double-sided unless Backface Culling is ticked on the material).</span></label>
+  </div>
+  <details><summary>How it works, and what to know</summary>
+    <p><b>Safe first:</b> a triangle stays if anything suggests it could be seen. A camera can be anywhere outside the model, and also inside open spaces with at least 20 cm of room (a basket, a room with an open door, under an arch). Cracks narrower than that count as closed. It would rather keep a few hidden triangles than ever lose a visible one.</p>
+    <p><b>Sizes are in metres</b>, as Blender exports glTF. Characters that bend with a skeleton or blend shapes are left as they are. Objects named <code>col_…</code> (invisible collision shapes) are never touched. Draco- or meshopt-compressed files can't be read: export without compression.</p>
+    <p><b>The downloaded file</b> is written by three.js: the same materials, textures (saved as PNG), positions and animations. Object names lose their dots (<code>trunk.002</code> becomes <code>trunk002</code>), and the parts sit under one empty called "Scene". Opened in Blender, the culled faces show as holes where no one can look.</p>
+    <p><b>Does it make games faster?</b> A little: the graphics card skips its per-corner work, overdraw and shadow drawing for the removed triangles, every frame. It matters most for things used many times, like a forest of the same trees. File sizes barely change.</p>
+  </details>
+</div></div>
+<div id="credit">Tri Culler · <a href="https://www.piapandora.com/" target="_blank" rel="noopener">Pia Pandora</a></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
