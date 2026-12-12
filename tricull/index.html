@@ -66,7 +66,7 @@ body.dark #credit{color:rgba(255,255,255,.45)}
   <div id="drop"><b>Drop a .glb here</b><br>or click to choose one</div><input type="file" id="file" accept=".glb,model/gltf-binary" hidden>
   <div class="opts">
     <label><input type="checkbox" id="optGround" checked> <span><b>Stands on the ground</b> at its origin (0, 0, 0) and is seen from above it, like a building or a tree in a game. Untick for things seen from every side, below too (a floating island, a spaceship, a ring).</span></label>
-    <label><input type="checkbox" id="optBacks"> <span><b>Back faces are never drawn</b> (backface culling in my engine). Removes more. Leave unticked to follow each material's own setting, which is how most viewers draw a glTF (Blender exports double-sided unless Backface Culling is ticked on the material).</span></label>
+    <label><input type="checkbox" id="optBacks"> <span><b>My engine never draws back faces.</b> Tick to also remove triangles that can only be seen from behind. Leave unticked if your engine follows each material's Double-Sided setting: most viewers do, and Blender exports Double-Sided unless the material has Backface Culling on.</span></label>
   </div>
   <details><summary>How it works, and what to know</summary>
     <p><b>Safe first:</b> a triangle stays if anything suggests it could be seen. A camera can be anywhere outside the model, and also inside open spaces with at least 20 cm of room (a basket, a room with an open door, under an arch). Cracks narrower than that count as closed. It would rather keep a few hidden triangles than ever lose a visible one.</p>
