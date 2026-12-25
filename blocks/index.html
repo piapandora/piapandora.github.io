@@ -264,14 +264,16 @@ function press(k){
 }
 function release(k){held[k]=false;if(k==='left'||k==='right'){const n=held.left?-1:held.right?1:0;if(n!==dir){dir=n;dasT=arrT=0}}}
 function letGo(){for(const k in held)held[k]=false;dir=0}
+const SOFT=35; /* soft drop never goes faster than this many ms per row */
 function tick(ms){
   if(dir){dasT+=ms;if(dasT>=set.das){
     if(!set.arr){while(move(dir));}
     else{arrT+=ms;while(arrT>=set.arr){arrT-=set.arr;if(!move(dir)){arrT=0;break}}}}}
   if(G.clear){G.ct+=ms;if(G.ct>=(calm?120:300))sweep();return}
   if(!G.p)return;
-  const base=secs(pace())*1000,iv=held.soft?Math.min(base,Math.max(base/20,8)):base;
-  G.fall+=ms;
+  const base=secs(pace())*1000,iv=held.soft?Math.min(base,Math.max(base/20,SOFT)):base;
+  /* time already waited at the slow pace must not be spent at the fast one */
+  G.fall=Math.min(G.fall,iv)+ms;
   while(G.fall>=iv&&G.p){G.fall-=iv;if(!step()){G.fall=0;break}if(held.soft)G.score++}
   if(grounded()){G.lock+=ms;if(G.lock>=500||G.moves>15)settle()}
 }
