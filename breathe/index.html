@@ -39,18 +39,18 @@ button:focus-visible{outline:3px solid #484a77;outline-offset:2px}
 // Breath: name, then seconds for breathe in, hold, breathe out, hold.
 const BREATHS=[['Gentle',4,0,6,0],['Slow',5,0,7,0],['Square',4,4,4,4],['No words',4.5,.5,6,.5]];
 const MINUTES=[0,3,5,10,20];   // 0 = no timer
-// Pandora Island's ten themes: day sky, evening sky (top, horizon), sea, grass, the Pandora Tree's tartan, the puppy's coat and ear
+// Pandora Island's ten themes: day sky, evening sky (top, horizon), sea, grass, the Pandora Tree's tartan (the theme's main, second, white, accent) and bark (foot, top), the puppy's coat and ear
 const THEMES={
- Meadow:  {day:['#8fd3ff','#e4efe9'],eve:['#eaaded','#fdcbb0'],sea:['#30e1b9','#4d65b4'],grass:['#91db69','#1ebc73'],tartan:['#eaaded','#a884f3','#ffffff','#ed8099'],pup:['#ffffff','#fca790']},
- Autumn:  {day:['#fca790','#fdcbb0'],eve:['#a884f3','#fca790'],sea:['#0eaf9b','#484a77'],grass:['#cddf6c','#a2a947'],tartan:['#fbff86','#f68181','#ffffff','#fbb954'],pup:['#ffffff','#cd683d']},
- Lagoon:  {day:['#4d9be6','#8fd3ff'],eve:['#eaaded','#fca790'],sea:['#8ff8e2','#4d9be6'],grass:['#1ebc73','#0b8a8f'],tartan:['#8fd3ff','#a884f3','#ffffff','#8ff8e2'],pup:['#fdcbb0','#e6904e']},
- Candy:   {day:['#eaaded','#fdcbb0'],eve:['#8fd3ff','#eaaded'],sea:['#8ff8e2','#4d9be6'],grass:['#cddf6c','#91db69'],tartan:['#eaaded','#8fd3ff','#ffffff','#fbff86'],pup:['#ffffff','#ed8099']},
- Twilight:{day:['#7f708a','#fca790'],eve:['#a884f3','#ed8099'],sea:['#4d9be6','#484a77'],grass:['#0eaf9b','#0b8a8f'],tartan:['#ed8099','#a884f3','#fdcbb0','#ffffff'],pup:['#fdcbb0','#cf657f']},
- Mint:    {day:['#8ff8e2','#ffffff'],eve:['#a884f3','#eaaded'],sea:['#8ff8e2','#0b8a8f'],grass:['#91db69','#1ebc73'],tartan:['#8ff8e2','#4d9be6','#ffffff','#eaaded'],pup:['#ffffff','#9babb2']},
- Sunset:  {day:['#f68181','#fdcbb0'],eve:['#a884f3','#f68181'],sea:['#30e1b9','#4d65b4'],grass:['#cddf6c','#a2a947'],tartan:['#8fd3ff','#fdcbb0','#ffffff','#f68181'],pup:['#ffffff','#e6904e']},
- Frost:   {day:['#8fd3ff','#ffffff'],eve:['#fca790','#eaaded'],sea:['#8fd3ff','#4d65b4'],grass:['#ffffff','#c7dcd0'],tartan:['#c7dcd0','#8fd3ff','#ffffff','#a884f3'],pup:['#fdcbb0','#966c6c']},
- Lavender:{day:['#4d9be6','#8fd3ff'],eve:['#a884f3','#eaaded'],sea:['#8fd3ff','#484a77'],grass:['#b2ba90','#92a984'],tartan:['#cddf6c','#eaaded','#ffffff','#a884f3'],pup:['#ffffff','#a884f3']},
- Tropic:  {day:['#4d9be6','#8ff8e2'],eve:['#ed8099','#eaaded'],sea:['#30e1b9','#0b8a8f'],grass:['#1ebc73','#239063'],tartan:['#fbff86','#8ff8e2','#ffffff','#f68181'],pup:['#ffffff','#fbb954']}};
+ Meadow:  {day:['#8fd3ff','#e4efe9'],eve:['#eaaded','#fdcbb0'],sea:['#30e1b9','#4d65b4'],grass:['#91db69','#1ebc73'],tartan:['#91db69','#8fd3ff','#ffffff','#f9c22b'],bark:['#8e4341','#4f080e'],pup:['#ffffff','#fca790']},
+ Autumn:  {day:['#fca790','#fdcbb0'],eve:['#a884f3','#fca790'],sea:['#0eaf9b','#484a77'],grass:['#cddf6c','#a2a947'],tartan:['#f9c22b','#e83b3b','#ffffff','#fdcbb0'],bark:['#61435a','#2b1126'],pup:['#ffffff','#cd683d']},
+ Lagoon:  {day:['#4d9be6','#8fd3ff'],eve:['#eaaded','#fca790'],sea:['#8ff8e2','#4d9be6'],grass:['#1ebc73','#0b8a8f'],tartan:['#30e1b9','#4d9be6','#ffffff','#c7dcd0'],bark:['#4c4e70','#1a1a38'],pup:['#fdcbb0','#e6904e']},
+ Candy:   {day:['#eaaded','#fdcbb0'],eve:['#8fd3ff','#eaaded'],sea:['#8ff8e2','#4d9be6'],grass:['#cddf6c','#91db69'],tartan:['#f68181','#91db69','#ffffff','#8ff8e2'],bark:['#61435a','#2b1126'],pup:['#ffffff','#ed8099']},
+ Twilight:{day:['#7f708a','#fca790'],eve:['#a884f3','#ed8099'],sea:['#4d9be6','#484a77'],grass:['#0eaf9b','#0b8a8f'],tartan:['#905ea9','#cf657f','#ffffff','#f79617'],bark:['#526a66','#1d3430'],pup:['#fdcbb0','#cf657f']},
+ Mint:    {day:['#8ff8e2','#ffffff'],eve:['#a884f3','#eaaded'],sea:['#8ff8e2','#0b8a8f'],grass:['#91db69','#1ebc73'],tartan:['#91db69','#8ff8e2','#ffffff','#9babb2'],bark:['#337b82','#004249'],pup:['#ffffff','#9babb2']},
+ Sunset:  {day:['#f68181','#fdcbb0'],eve:['#a884f3','#f68181'],sea:['#30e1b9','#4d65b4'],grass:['#cddf6c','#a2a947'],tartan:['#fca790','#f9c22b','#ffffff','#c7dcd0'],bark:['#61435a','#2b1126'],pup:['#ffffff','#e6904e']},
+ Frost:   {day:['#8fd3ff','#ffffff'],eve:['#fca790','#eaaded'],sea:['#8fd3ff','#4d65b4'],grass:['#ffffff','#c7dcd0'],tartan:['#8fd3ff','#a884f3','#ffffff','#eaaded'],bark:['#594f62','#251c2c'],pup:['#fdcbb0','#966c6c']},
+ Lavender:{day:['#4d9be6','#8fd3ff'],eve:['#a884f3','#eaaded'],sea:['#8fd3ff','#484a77'],grass:['#b2ba90','#92a984'],tartan:['#a884f3','#eaaded','#ffffff','#cddf6c'],bark:['#483b49','#160b17'],pup:['#ffffff','#a884f3']},
+ Tropic:  {day:['#4d9be6','#8ff8e2'],eve:['#ed8099','#eaaded'],sea:['#30e1b9','#0b8a8f'],grass:['#1ebc73','#239063'],tartan:['#1ebc73','#f9c22b','#ffffff','#91db69'],bark:['#7f7182','#463a49'],pup:['#ffffff','#fbb954']}};
 const NAMES=Object.keys(THEMES),NIGHT=['#323353','#6b3e75'],INK='#3e3546';
 const $=(i)=>document.getElementById(i),cv=$('c'),x=cv.getContext('2d');
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
@@ -113,7 +113,7 @@ function draw(){
   x.fillStyle=vert(iy-u*11,iy+u*6,css(dim(p.grass[0])),css(dim(p.grass[1])));x.beginPath();x.moveTo(ix-rx,iy);x.bezierCurveTo(ix-rx*.75,iy-u*14,ix+rx*.7,iy-u*13,ix+rx,iy);x.bezierCurveTo(ix+rx*.8,iy+u*7.5,ix-rx*.8,iy+u*7.5,ix-rx,iy);x.fill();
   // the Pandora Tree
   const tx=ix-u*21,ty=iy-u*4,sw=still?0:Math.sin(T*.5)*.012;
-  x.save();x.translate(tx,ty);x.rotate(sw);x.strokeStyle=css(dim(hex('#9babb2')));x.lineCap='round';x.lineWidth=u*3.2;x.beginPath();x.moveTo(0,0);x.quadraticCurveTo(u*.6,-u*8,0,-u*17);x.stroke();x.lineWidth=u*1.9;x.beginPath();x.moveTo(u*.3,-u*8);x.quadraticCurveTo(u*6,-u*9.5,u*8.6,-u*14);x.stroke();
+  x.save();x.translate(tx,ty);x.rotate(sw);x.strokeStyle=vert(0,-u*17,css(dim(p.bark[0])),css(dim(p.bark[1])));x.lineCap='round';x.lineWidth=u*3.2;x.beginPath();x.moveTo(0,0);x.quadraticCurveTo(u*.6,-u*8,0,-u*17);x.stroke();x.lineWidth=u*1.9;x.beginPath();x.moveTo(u*.3,-u*8);x.quadraticCurveTo(u*6,-u*9.5,u*8.6,-u*14);x.stroke();
   const pt=tartan(p.tartan.map(dim),u);
   for(const[cx,cy,w,h]of[[8.6,-11.5,12,12.5],[-.5,-13.5,19,25]]){x.beginPath();x.roundRect(u*(cx-w/2),u*(cy-h),u*w,u*h,[u*w*.48,u*w*.48,u*3.4,u*3.4]);x.fillStyle=pt;x.fill();x.fillStyle=vert(u*(cy-h),u*cy,'rgba(255,255,255,.22)','rgba(72,74,119,.26)');x.fill()}
   x.restore();
