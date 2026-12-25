@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Relax</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Breathe along with a sleeping puppy on a little pastel island.">
+<link rel="icon" type="image/png" href="https://www.piapandora.com/tickletrio/misc/icons8-feather-55.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap">
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{overflow:hidden;background:#8fd3ff;color:#3e3546;font:600 16px/1.3 Quicksand,system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+#say{position:fixed;left:0;right:0;top:11vh;text-align:center;pointer-events:none;padding:0 20px;text-shadow:0 0 18px #ffffffb0}
+#say h1{margin:0;font-size:clamp(40px,9vh,76px);font-weight:700;letter-spacing:-.02em}
+#say p{margin:0;font-size:clamp(22px,4.4vh,36px);font-weight:600}
+#say.night{color:#fff;text-shadow:0 0 18px #2e222f}
+#begin{position:fixed;left:50%;bottom:max(18px,3vh);transform:translateX(-50%);min-height:56px;padding:0 34px;font-size:20px;background:#fff}
+#bar{position:fixed;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0 12px;transition:opacity .8s}
+#bar.away{opacity:0;pointer-events:none}
+#bar:focus-within{opacity:1;pointer-events:auto}
+button{font:inherit;color:#3e3546;background:#ffffffd9;border:0;border-radius:28px;min-height:46px;padding:0 18px;cursor:pointer}
+button:hover{background:#fff}
+button:focus-visible{outline:3px solid #484a77;outline-offset:2px}
+[hidden]{display:none!important}
+@media(max-width:560px){button{padding:0 14px;font-size:15px}#begin{padding:0 30px;font-size:19px}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="A puppy asleep under a tartan tree on a small island, its tummy rising and falling as you breathe"></canvas>
+<div id="say" aria-live="off"><h1 id="big">Relax</h1><p id="small">Breathe with the sleeping puppy</p></div>
+<button id="begin">Begin</button>
+<div id="bar" hidden>
+  <button id="bTheme"></button><button id="bBreath"></button><button id="bTime"></button><button id="bSound"></button><button id="bFull">Full screen</button>
+</div>
+<script>
+// Relax: one file, no libraries. Easy things to change are in these three lists.
+// Breath: name, then seconds for breathe in, hold, breathe out, hold.
+const BREATHS=[['Gentle',4,0,6,0],['Slow',5,0,7,0],['Square',4,4,4,4],['No words',4.5,.5,6,.5]];
+const MINUTES=[0,3,5,10,20];   // 0 = no timer
+// Pandora Island's ten themes: day sky, evening sky (top, horizon), sea, grass, the Pandora Tree's tartan, the puppy's coat and ear
+const THEMES={
+ Meadow:  {day:['#8fd3ff','#e4efe9'],eve:['#eaaded','#fdcbb0'],sea:['#30e1b9','#4d65b4'],grass:['#91db69','#1ebc73'],tartan:['#eaaded','#a884f3','#ffffff','#ed8099'],pup:['#ffffff','#fca790']},
+ Autumn:  {day:['#fca790','#fdcbb0'],eve:['#a884f3','#fca790'],sea:['#0eaf9b','#484a77'],grass:['#cddf6c','#a2a947'],tartan:['#fbff86','#f68181','#ffffff','#fbb954'],pup:['#ffffff','#cd683d']},
+ Lagoon:  {day:['#4d9be6','#8fd3ff'],eve:['#eaaded','#fca790'],sea:['#8ff8e2','#4d9be6'],grass:['#1ebc73','#0b8a8f'],tartan:['#8fd3ff','#a884f3','#ffffff','#8ff8e2'],pup:['#fdcbb0','#e6904e']},
+ Candy:   {day:['#eaaded','#fdcbb0'],eve:['#8fd3ff','#eaaded'],sea:['#8ff8e2','#4d9be6'],grass:['#cddf6c','#91db69'],tartan:['#eaaded','#8fd3ff','#ffffff','#fbff86'],pup:['#ffffff','#ed8099']},
+ Twilight:{day:['#7f708a','#fca790'],eve:['#a884f3','#ed8099'],sea:['#4d9be6','#484a77'],grass:['#0eaf9b','#0b8a8f'],tartan:['#ed8099','#a884f3','#fdcbb0','#ffffff'],pup:['#fdcbb0','#cf657f']},
+ Mint:    {day:['#8ff8e2','#ffffff'],eve:['#a884f3','#eaaded'],sea:['#8ff8e2','#0b8a8f'],grass:['#91db69','#1ebc73'],tartan:['#8ff8e2','#4d9be6','#ffffff','#eaaded'],pup:['#ffffff','#9babb2']},
+ Sunset:  {day:['#f68181','#fdcbb0'],eve:['#a884f3','#f68181'],sea:['#30e1b9','#4d65b4'],grass:['#cddf6c','#a2a947'],tartan:['#8fd3ff','#fdcbb0','#ffffff','#f68181'],pup:['#ffffff','#e6904e']},
+ Frost:   {day:['#8fd3ff','#ffffff'],eve:['#fca790','#eaaded'],sea:['#8fd3ff','#4d65b4'],grass:['#ffffff','#c7dcd0'],tartan:['#c7dcd0','#8fd3ff','#ffffff','#a884f3'],pup:['#fdcbb0','#966c6c']},
+ Lavender:{day:['#4d9be6','#8fd3ff'],eve:['#a884f3','#eaaded'],sea:['#8fd3ff','#484a77'],grass:['#b2ba90','#92a984'],tartan:['#cddf6c','#eaaded','#ffffff','#a884f3'],pup:['#ffffff','#a884f3']},
+ Tropic:  {day:['#4d9be6','#8ff8e2'],eve:['#ed8099','#eaaded'],sea:['#30e1b9','#0b8a8f'],grass:['#1ebc73','#239063'],tartan:['#fbff86','#8ff8e2','#ffffff','#f68181'],pup:['#ffffff','#fbb954']}};
+const NAMES=Object.keys(THEMES),NIGHT=['#323353','#6b3e75'],INK='#3e3546';
+const $=(i)=>document.getElementById(i),cv=$('c'),x=cv.getContext('2d');
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+const store={get(){try{return JSON.parse(localStorage.getItem('pia-relax'))||{}}catch{return{}}},set(v){try{localStorage.setItem('pia-relax',JSON.stringify(v))}catch{}}};
+const S=Object.assign({theme:0,breath:0,time:0,sound:true},store.get());
+S.theme=(S.theme|0)%NAMES.length;S.breath=(S.breath|0)%BREATHS.length;S.time=(S.time|0)%MINUTES.length;
+let on=false,t0=performance.now(),startAt=0,ended=false,night=0,wag=0,W=0,H=0,D=1;
+let cur=pal(THEMES[NAMES[S.theme]]),from=cur,mixT=1;
+const now=()=>performance.now()/1000;
+
+// ---- colour ----
+function hex(h){return[1,3,5].map(i=>parseInt(h.slice(i,i+2),16))}
+function pal(t){const o={};for(const k in t)o[k]=t[k].map(hex);return o}
+const mix=(a,b,u)=>a.map((v,i)=>v+(b[i]-v)*u),css=(c,a=1)=>`rgba(${c.map(Math.round)},${a})`;
+const smooth=u=>u*u*(3-2*u),sine=u=>.5-.5*Math.cos(Math.PI*u);
+function look(){const o={};for(const k in cur)o[k]=cur[k].map((c,i)=>mix(from[k][i],c,smooth(mixT)));return o}
+
+// ---- breath: 0 = empty, 1 = full ----
+function breath(){
+  const[,a,h,b,g]=BREATHS[S.breath],T=a+h+b+g;let t=((now()-(on?startAt:t0/1000))%T+T)%T;
+  if(t<a)return{v:sine(t/a),w:'Breathe in'};t-=a;
+  if(t<h)return{v:1,w:'Hold'};t-=h;
+  if(t<b)return{v:1-sine(t/b),w:'Breathe out'};
+  return{v:0,w:'Rest'};
+}
+
+// ---- drawing ----
+const blob=(cx,cy,rx,ry,c,rot=0)=>{x.fillStyle=c;x.beginPath();x.ellipse(cx,cy,rx,ry,rot,0,7);x.fill()};
+const vert=(y0,y1,a,b)=>{const g=x.createLinearGradient(0,y0,0,y1);g.addColorStop(0,a);g.addColorStop(1,b);return g};
+const clouds=[[.12,.2,1],[.46,.11,.7],[.8,.24,1.2],[1.08,.15,.8]],stars=Array.from({length:70},(_,i)=>[(i*.6180339)%1,((i*.7548776)%1)*.55,.6+(i%3)*.4]);
+const rings=[],hearts=[],zs=[];let lastW='';
+function tartan(p,u){          // the Pandora Tree's own weave
+  const n=64,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');
+  const B=[[.38,0],[.62,1],[.68,0],[.71,2],[.8,0],[.84,3],[.93,1],[1,0]];
+  for(const dir of[0,1]){g.globalAlpha=dir?.5:1;let a=0;for(const[e,k]of B){g.fillStyle=css(p[k]);dir?g.fillRect(0,a*n,n,(e-a)*n+.5):g.fillRect(a*n,0,(e-a)*n+.5,n);a=e}}
+  const pt=x.createPattern(c,'repeat');pt.setTransform(new DOMMatrix().scale(u*13/n));return pt}
+let pubPos=[0,0,1];
+function draw(){
+  const T=now(),still=calm.matches,b=breath(),v=b.v,p=look(),u=Math.min(H,W*1.08)/100,hor=H*.6;
+  const e=on?.5-.5*Math.cos((T-startAt)/240*Math.PI*2):0;            // day to evening and back in four minutes
+  let top=mix(p.day[0],p.eve[0],e),low=mix(p.day[1],p.eve[1],e);
+  top=mix(top,hex(NIGHT[0]),night);low=mix(low,hex(NIGHT[1]),night);
+  x.setTransform(D,0,0,D,0,0);x.fillStyle=vert(0,hor,css(top),css(low));x.fillRect(0,0,W,hor+1);
+  if(night>.01)for(const[a,c,r]of stars){x.fillStyle=`rgba(255,255,255,${night*(.5+.4*Math.sin(T*.8+a*40)*(still?0:1))})`;x.beginPath();x.arc(a*W,c*H,r*1.3,0,7);x.fill()}
+  // the sun (the moon at night) swells with the breath
+  const sx=W*.5,sy=hor-u*13,sr=u*(12.5+(still?1.5:5)*v),sun=mix(mix([255,255,255],p.eve[1],e*.25),[255,250,225],night);
+  for(let i=3;i;i--)blob(sx,sy,sr+u*i*(1.6+1.9*v),sr+u*i*(1.6+1.9*v),css(sun,.13));
+  blob(sx,sy,sr,sr,css(sun,.92));
+  for(const[a,c,s]of clouds){const k=u*6*s,cx=(((a+(still?0:T*.0016/s))%1.3)-.15)*W,cy=c*H,q=css(mix([255,255,255],low,.25+.4*night),.75);
+    blob(cx,cy,k*1.5,k*.42,q);blob(cx-k*.4,cy-k*.28,k*.55,k*.42,q);blob(cx+k*.3,cy-k*.38,k*.7,k*.55,q)}
+  // the sea
+  const s0=mix(p.sea[0],low,.45),s1=mix(p.sea[1],hex(NIGHT[0]),night*.6);
+  x.fillStyle=vert(hor,H,css(mix(s0,hex(NIGHT[0]),night*.35)),css(s1));x.fillRect(0,hor,W,H-hor);
+  for(let i=0;i<8;i++){const y=hor+(H-hor)*Math.pow((i+.6)/11,1.5),w=sr*(1.15-.05*i),o=still?0:Math.sin(T*.7+i*1.7)*u*1.6;x.fillStyle=css(sun,.42-.025*i);x.beginPath();x.roundRect(sx-w+o,y,w*2,Math.max(2,u*(.35+i*.07)),u);x.fill()}
+  for(let i=rings.length;i--;){const r=rings[i],a=(T-r.t)/2.8;if(a>1){rings.splice(i,1);continue}x.strokeStyle=`rgba(255,255,255,${.75*(1-a)})`;x.lineWidth=Math.max(1.5,u*.35);x.beginPath();x.ellipse(r.x,r.y,u*(2+a*15),u*(2+a*15)*(r.y>hor?.32:1),0,0,7);x.stroke()}
+  // the island
+  const ix=W*.5,iy=H*.86,rx=u*42,dim=c=>mix(c,hex(NIGHT[0]),night*.38);
+  blob(ix,iy+u*2.2,rx*1.09+(still?0:v*u*1.2),u*8.2,'rgba(255,255,255,.5)');
+  blob(ix,iy+u*1.4,rx*1.04,u*7.4,css(dim(hex('#fdcbb0'))));
+  x.fillStyle=vert(iy-u*11,iy+u*6,css(dim(p.grass[0])),css(dim(p.grass[1])));x.beginPath();x.moveTo(ix-rx,iy);x.bezierCurveTo(ix-rx*.75,iy-u*14,ix+rx*.7,iy-u*13,ix+rx,iy);x.bezierCurveTo(ix+rx*.8,iy+u*7.5,ix-rx*.8,iy+u*7.5,ix-rx,iy);x.fill();
+  // the Pandora Tree
+  const tx=ix-u*21,ty=iy-u*4,sw=still?0:Math.sin(T*.5)*.012;
+  x.save();x.translate(tx,ty);x.rotate(sw);x.strokeStyle=css(dim(hex('#9babb2')));x.lineCap='round';x.lineWidth=u*3.2;x.beginPath();x.moveTo(0,0);x.quadraticCurveTo(u*.6,-u*8,0,-u*17);x.stroke();x.lineWidth=u*1.9;x.beginPath();x.moveTo(u*.3,-u*8);x.quadraticCurveTo(u*6,-u*9.5,u*8.6,-u*14);x.stroke();
+  const pt=tartan(p.tartan.map(dim),u);
+  for(const[cx,cy,w,h]of[[8.6,-11.5,12,12.5],[-.5,-13.5,19,25]]){x.beginPath();x.roundRect(u*(cx-w/2),u*(cy-h),u*w,u*h,[u*w*.48,u*w*.48,u*3.4,u*3.4]);x.fillStyle=pt;x.fill();x.fillStyle=vert(u*(cy-h),u*cy,'rgba(255,255,255,.22)','rgba(72,74,119,.26)');x.fill()}
+  x.restore();
+  // the puppy, asleep: its tummy is the breath
+  const k=u*1.12,px=ix+u*11,py=iy-u*3.4,fur=css(dim(p.pup[0])),shade=css(mix(dim(p.pup[0]),hex('#a884f3'),.2)),ear=css(dim(p.pup[1])),ink=css(hex(INK));pubPos=[px,py-k*7,k*17];
+  blob(px,py+k*.6,k*17,k*2.4,'rgba(62,53,70,.17)');
+  x.save();x.translate(px,py);x.scale(k,k);x.lineCap='round';
+  const wg=Math.max(0,1-(T-wag)/1.8)*Math.sin((T-wag)*16)*.35;
+  x.save();x.translate(13,-4);x.rotate(wg);x.strokeStyle=ear;x.lineWidth=3;x.beginPath();x.moveTo(0,0);x.quadraticCurveTo(5.5,-1,4.6,-6);x.stroke();x.restore();
+  const by=8*(1+(still?.07:.17)*v);x.fillStyle=vert(-by*2,0,fur,shade);x.beginPath();x.ellipse(3.2,-by,12.2+.35*v,by,0,0,7);x.fill();
+  x.save();x.beginPath();x.ellipse(3.2,-by,12.2+.35*v,by,0,0,7);x.clip();blob(6.5,-by*1.85,5.6,by*.55,ear,.15);x.restore();
+  blob(10.4,-3.4,5,3.5,fur);blob(7.8,-1,3.8,1.35,fur);
+  blob(-3.8,-1.2,4.6,1.5,shade);
+  const hy=-5.3-(still?0:.35*v);
+  blob(-8.6,hy,7.1,5.7,fur);blob(-13,hy+2.1,3.9,2.8,fur);
+  blob(-16,hy+.9,1.35,1.05,ink);blob(-9.9,hy+2.6,1.5,.85,'rgba(240,79,120,.35)');
+  x.strokeStyle=ink;x.lineWidth=.62;x.beginPath();x.arc(-10.8,hy-.7,1.7,.25,Math.PI-.25);x.stroke();
+  x.beginPath();x.moveTo(-15.4,hy+2.8);x.quadraticCurveTo(-14,hy+4.2,-12.2,hy+3.4);x.stroke();
+  blob(-4.4,hy+.1,2.7,5,ear,-.32);
+  x.restore();
+  // little z's as it breathes out, a heart when you pat it
+  if(b.w!==lastW){if(b.w==='Breathe out'&&!still)zs.push({t:T});lastW=b.w}
+  for(const[list,life]of[[zs,5],[hearts,2.6]])for(let i=list.length;i--;){const o=list[i],a=(T-o.t)/life;if(a>1){list.splice(i,1);continue}
+    const ox=px-k*11+Math.sin(a*5+(o.o||0))*u*1.6-(list===zs?a*u*4:(o.o||0)*u*3),oy=py-k*12-a*u*13;x.globalAlpha=Math.sin(Math.PI*Math.min(1,a*1.02))*.95;x.fillStyle=list===zs?'#ffffff':'#f04f78';x.font=`700 ${u*(2.6+a*2.4)}px Quicksand,sans-serif`;x.textAlign='center';x.fillText(list===zs?'z':'♥',ox,oy);x.globalAlpha=1}
+  if(on&&!ended){const words=S.breath!==3;$('small').textContent=words?b.w:'';$('small').style.opacity=b.w==='Hold'||b.w==='Rest'?.8:1}
+}
+
+// ---- sound: waves that follow the breath, a soft pad and slow random notes ----
+let ac,master,wave,waveF,nextNote=0,chord=0,nextChord=0,step=4;
+const CHORDS=[[130.81,196,329.63],[110,164.81,261.63],[87.31,174.61,261.63],[98,196,293.66]],NOTES=[261.63,293.66,329.63,392,440,523.25,587.33,659.25];
+function audio(){
+  if(ac)return;const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();
+  master=ac.createGain();master.gain.value=0;master.connect(ac.destination);
+  const n=ac.sampleRate*6,buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);let l=0;for(let i=0;i<n;i++){l=(l+.025*(Math.random()*2-1))/1.025;d[i]=l*3.4}
+  const fade=ac.sampleRate>>1;for(let i=0;i<fade;i++){const q=i/fade;d[i]=d[i]*Math.sqrt(q)+d[n-fade+i]*Math.sqrt(1-q)}
+  const s=ac.createBufferSource();s.buffer=buf;s.loop=true;s.loopEnd=(n-fade)/ac.sampleRate;waveF=ac.createBiquadFilter();waveF.type='lowpass';waveF.frequency.value=400;wave=ac.createGain();wave.gain.value=.1;s.connect(waveF).connect(wave).connect(master);s.start();
+}
+function note(f,g,len,type='sine',at=ac.currentTime,rise=.02){const o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.value=f;a.gain.setValueAtTime(0,at);a.gain.linearRampToValueAtTime(g,at+rise);a.gain.exponentialRampToValueAtTime(.0001,at+len);o.connect(a).connect(master);o.start(at);o.stop(at+len+.05)}
+function bell(f,g){note(f,g,3.2);note(f*2,g*.28,1.6);note(f,g*.3,2.6,'sine',ac.currentTime+.38);note(f,g*.12,2.4,'sine',ac.currentTime+.76)}
+function volume(){if(!ac)return;const g=on&&S.sound&&!ended?.9:0;master.gain.setTargetAtTime(g,ac.currentTime,ended?2.5:.5)}
+setInterval(()=>{
+  if(!on)return;const min=MINUTES[S.time];
+  if(min&&!ended&&now()-startAt>=min*60)finish();
+  if(!ac||ended||!S.sound||ac.state!=='running')return;const t=ac.currentTime,v=breath().v;
+  wave.gain.setTargetAtTime(.1+.3*v,t,.5);waveF.frequency.setTargetAtTime(260+620*v,t,.5);
+  if(t>=nextChord){for(const f of CHORDS[chord])note(f,.045,15,'triangle',t,5);chord=(chord+1)%CHORDS.length;nextChord=t+11}
+  if(t>=nextNote){step=Math.max(0,Math.min(7,step+[-2,-1,-1,1,1,2][Math.random()*6|0]));bell(NOTES[step],.06);nextNote=t+1.8+Math.random()*3.4}
+},200);
+
+// ---- buttons ----
+const LABEL=()=>{$('bTheme').textContent='Island: '+NAMES[S.theme];$('bBreath').textContent='Breath: '+BREATHS[S.breath][0];$('bTime').textContent=MINUTES[S.time]?`Timer: ${MINUTES[S.time]} min`:'Timer: off';$('bSound').textContent=S.sound?'Sound: on':'Sound: off';store.set(S)};
+let idle;function wake(){$('bar').classList.remove('away');document.body.style.cursor='';clearTimeout(idle);idle=setTimeout(()=>{if(on&&!ended){$('bar').classList.add('away');document.body.style.cursor='none'}},5000)}
+function begin(){on=true;ended=false;startAt=now();$('begin').hidden=true;$('bar').hidden=false;$('big').textContent='';$('say').classList.remove('night');audio();ac?.resume?.();nextNote=nextChord=0;volume();wake()}
+function finish(){ended=true;volume();$('big').textContent='';$('small').style.opacity=1;$('small').textContent=`${MINUTES[S.time]} minutes, just for you. Sleep well.`;$('say').classList.add('night');$('begin').textContent='Again';$('begin').hidden=false;$('bar').hidden=true;document.body.style.cursor=''}
+$('begin').onclick=begin;
+$('bTheme').onclick=()=>{S.theme=(S.theme+1)%NAMES.length;from=look();cur=pal(THEMES[NAMES[S.theme]]);mixT=0;LABEL()};
+$('bBreath').onclick=()=>{S.breath=(S.breath+1)%BREATHS.length;LABEL()};
+$('bTime').onclick=()=>{S.time=(S.time+1)%MINUTES.length;startAt=now();LABEL()};
+$('bSound').onclick=()=>{S.sound=!S.sound;LABEL();audio();ac?.resume?.();volume()};
+const full=()=>document.fullscreenElement||document.webkitFullscreenElement;
+if(!document.documentElement.requestFullscreen)$('bFull').hidden=true;
+$('bFull').onclick=()=>{full()?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})};
+document.addEventListener('fullscreenchange',()=>$('bFull').textContent=full()?'Leave full screen':'Full screen');
+addEventListener('pointermove',wake);addEventListener('keydown',wake);
+cv.addEventListener('pointerdown',(ev)=>{wake();if(!on)return;const a=ev.clientX,b=ev.clientY,[px,py,r]=pubPos;
+  if(Math.hypot((a-px)/r,(b-py)/(r*.62))<1){wag=now();for(const o of[-1,0,1])hearts.push({t:now()+(o+1)*.18,o});if(ac&&S.sound&&!ended){bell(523.25,.07);setTimeout(()=>bell(783.99,.05),160)}return}
+  rings.push({x:a,y:b,t:now()});if(ac&&S.sound&&!ended)bell(NOTES[Math.min(7,Math.max(0,Math.floor((1-b/H)*8)))],.09)});
+function size(){D=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D}
+addEventListener('resize',size);size();LABEL();
+let last=now();(function loop(){const t=now(),dt=Math.min(.1,t-last);last=t;mixT=Math.min(1,mixT+dt/2.5);night+=((ended?1:0)-night)*Math.min(1,dt*.7);draw();requestAnimationFrame(loop)})();
+</script>
+</body>
+</html>

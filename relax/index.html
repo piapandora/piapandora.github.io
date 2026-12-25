@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>relax</title>
+<meta name="description" content="Soft hills, wind and birds.">
+<meta property="og:title" content="relax">
+<meta property="og:description" content="Soft hills, wind and birds.">
+<meta name="theme-color" content="#8fd3ff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="relax">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238fd3ff'/%3E%3Ccircle cx='20' cy='12' r='5' fill='%23fbff86'/%3E%3Cpath d='M0 22q8-7 16-1t16-1v4q0 8-8 8H8q-8 0-8-8z' fill='%2374a657'/%3E%3C/svg%3E">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #8fd3ff; }
+  body { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; cursor: pointer; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1s linear; }
+  canvas.on { opacity: 1; }
+  button { z-index: 2;
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); border: 0; border-radius: 999px; padding: 18px 46px 21px; cursor: pointer;
+    font: 600 26px/1 ui-rounded, "SF Pro Rounded", Nunito, system-ui, sans-serif; letter-spacing: .02em; color: #453a5c; background: rgba(255, 255, 255, .88); box-shadow: 0 8px 30px rgba(40, 30, 70, .22);
+    touch-action: manipulation; transition: opacity 1s ease, visibility 0s;
+  }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+  button.away { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 1s ease, visibility 0s 1s; }
+</style>
+</head>
+<body>
+<canvas></canvas><canvas></canvas>
+<button type="button">relax</button>
+<script>
+'use strict';
+// ---- change these ----
+const STAY = 20;          // seconds a poster stays
+const FADE = 1;           // seconds: posters, button and sound fade this long (the two 1s in the style above go with it)
+const VOLUME = 1;         // 0 to 1
+// To show your own pictures instead of the drawn ones: 3:4, best 1080 x 1440 JPG, for example ['poster-1.jpg', 'poster-2.jpg']
+const PICTURES = [];
+// [sky above, sky below, sun, hills from far to near]
+const POSTERS = [
+  ['#8fd3ff', '#c9b8f5', '#fbff86', '#b9c4a0', '#a3d383', '#74a657', '#678d50'],
+  ['#fca790', '#fdbd9d', '#ffffff', '#cda3d2', '#b993e6', '#8768b8', '#775da0'],
+  ['#30e1b9', '#6ef5d4', '#f9c22b', '#6ba8c9', '#5a82ba', '#45518d', '#40487b'],
+  ['#eaaded', '#ed8fb4', '#fbff86', '#9790c1', '#6a96d6', '#4378b3', '#406699'],
+  ['#4a4b78', '#8a6cc4', '#ffffff', '#9aacf9', '#94c1ff', '#729ec4', '#6688a8'],
+  ['#cddf6c', '#9fdb69', '#ffffff', '#c9c65b', '#e5bf58', '#be8d46', '#a67a45'],
+  ['#fbb954', '#fb8f6b', '#fdcbb0', '#ae5865', '#8b475a', '#5e3347', '#533044'],
+  ['#c7dcd0', '#a0d6ea', '#fbff86', '#879ac0', '#83819f', '#66566f', '#5c4e64'],
+  ['#fdcbb0', '#f9e2c8', '#f68181', '#b7dccb', '#8bcfc0', '#5fa9a8', '#4f8d93'],
+  ['#a884f3', '#eaaded', '#fff3c4', '#c79be8', '#9f86dc', '#7a6cc0', '#6459a3'],
+  ['#dff3f5', '#c3dff2', '#ffffff', '#b4cde4', '#98b6d6', '#7d9cc2', '#6a87ae'],
+  ['#2e3c66', '#4d9be6', '#fbff86', '#5f8fd0', '#4c78b8', '#3c5f98', '#334f7f'],
+];
+const NIGHT = new Set([4, 11]);          // these have stars
+
+// ---- shuffle: every poster once, then a new round; what ended the last round can't open the next one ----
+function shuffled(n, recent) {
+  const order = Array.from({ length: n }, (_, i) => i), guard = Math.min(3, n >> 1), late = new Set(recent.slice(-guard));
+  for (let i = n - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [order[i], order[j]] = [order[j], order[i]]; }
+  for (let i = 0; i < guard; i++) if (late.has(order[i])) { const free = []; for (let j = guard; j < n; j++) if (!late.has(order[j])) free.push(j); if (!free.length) break; const j = free[Math.random() * free.length | 0]; [order[i], order[j]] = [order[j], order[i]]; }
+  return order;
+}
+let order = [], recent = [];
+const count = () => PICTURES.length || POSTERS.length;
+function next() { if (!order.length) order = shuffled(count(), recent); const k = order.shift(); recent = [...recent, k].slice(-8); return k; }
+
+// ---- drawing: the same colours every time, but never the same hills ----
+const noise = (seed) => () => { seed = seed + 0x6d2b79f5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+function paint(canvas, poster) {
+  const scale = Math.min(devicePixelRatio || 1, 3), W = canvas.width = Math.round(innerWidth * scale), H = canvas.height = Math.round(innerHeight * scale), g = canvas.getContext('2d');
+  if (poster.image) { const { width: w, height: h } = poster.image, k = Math.max(W / w, H / h); g.drawImage(poster.image, (W - w * k) / 2, (H - h * k) / 2, w * k, h * k); return; }
+  const [top, low, sun, ...hills] = POSTERS[poster.kind], r = noise(poster.seed), S = Math.min(W, H), sky = g.createLinearGradient(0, 0, 0, H * 0.6);
+  sky.addColorStop(0, top); sky.addColorStop(1, low); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  if (NIGHT.has(poster.kind)) { g.fillStyle = '#ffffff'; for (let i = 0; i < 46; i++) { g.globalAlpha = 0.25 + r() * 0.6; g.beginPath(); g.arc(r() * W, r() * H * 0.5, S * (0.0015 + r() * 0.0025), 0, 7); g.fill(); } g.globalAlpha = 1; }
+  g.fillStyle = sun; g.beginPath(); g.arc(W * (0.24 + r() * 0.52), H * (0.17 + r() * 0.17), S * (0.13 + r() * 0.06), 0, 7); g.fill();
+  hills.forEach((colour, i) => {
+    const base = H * (0.47 + i * 0.125 + (r() - 0.5) * 0.03), high = H * (0.052 - i * 0.006), long = Math.max(W, S * 1.2), waves = [1.1, 2.3, 4.1].map((n, k) => [(n + r() * 0.8) * 2 * Math.PI / long * S / Math.min(S, long / 1.2), r() * 7, high / (k * 1.1 + 1)]);
+    g.fillStyle = colour; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W + 4; x += 4) g.lineTo(x, waves.reduce((y, [f, p, a]) => y + Math.sin(x * f + p) * a, base)); g.lineTo(W + 4, H); g.fill();
+  });
+}
+
+// ---- one poster melts into the next ----
+const canvases = [...document.querySelectorAll('canvas')], bar = document.querySelector('meta[name=theme-color]');
+let front = 0, now = null, timer = 0;
+async function make() {
+  const kind = next(); if (!PICTURES.length) return { kind, seed: Math.random() * 2 ** 31 | 0 };
+  const image = new Image(); image.src = PICTURES[kind]; try { await image.decode(); return { image }; } catch { return null; }
+}
+async function turn() {
+  clearTimeout(timer); const poster = await make();
+  if (poster) {
+    const back = now ? 1 - front : front; paint(canvases[back], poster); canvases[back].style.zIndex = 1; canvases[1 - back].style.zIndex = 0;
+    canvases[back].offsetWidth; canvases[back].classList.add('on');            // the new one comes over the old one, so nothing shines through
+    const old = canvases[1 - back]; setTimeout(() => { if (old !== canvases[front]) { old.style.transition = 'none'; old.classList.remove('on'); old.offsetWidth; old.style.transition = ''; } }, FADE * 1000 + 80);
+    front = back; now = poster; if (!poster.image) bar.content = POSTERS[poster.kind][0];
+  }
+  timer = setTimeout(turn, STAY * 1000);
+}
+let sizing = 0; addEventListener('resize', () => { clearTimeout(sizing); sizing = setTimeout(() => now && paint(canvases[front], now), 120); });
+
+// ---- wind and birds, made by code: the sound of Pandora's islands ----
+let sound = null, out = null, playing = false, birds = 0, rest = 0;
+function build() {
+  sound = new (window.AudioContext || window.webkitAudioContext)(); out = sound.createGain(); out.gain.value = 0; out.connect(sound.destination);
+  const hiss = sound.createBuffer(1, sound.sampleRate * 8, sound.sampleRate), d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const blow = (type, freq, q, gain, slow, amount, rate) => {
+    const s = sound.createBufferSource(), f = sound.createBiquadFilter(), v = sound.createGain(), l = sound.createOscillator(), a = sound.createGain();
+    s.buffer = hiss; s.loop = true; s.playbackRate.value = rate; f.type = type; f.frequency.value = freq; f.Q.value = q; v.gain.value = gain; l.frequency.value = slow; a.gain.value = amount;
+    l.connect(a).connect(v.gain); s.connect(f).connect(v).connect(out); s.start(); l.start();
+  };
+  blow('lowpass', 520, 0.7, 0.22, 0.11, 0.18, 1); blow('bandpass', 900, 0.6, 0.035, 0.05, 0.03, 0.7);
+}
+function bird() {
+  clearTimeout(birds); if (!playing) return; const from = sound.currentTime, base = 2600 + Math.random() * 1400, n = 2 + (Math.random() * 3 | 0), far = 0.45 + Math.random() * 0.55, place = sound.createStereoPanner ? sound.createStereoPanner() : null;
+  if (place) { place.pan.value = Math.random() * 1.4 - 0.7; place.connect(out); }
+  for (let i = 0; i < n; i++) {
+    const t = from + i * (0.09 + Math.random() * 0.05), o = sound.createOscillator(), v = sound.createGain(); o.frequency.setValueAtTime(base, t); o.frequency.exponentialRampToValueAtTime(base * 1.4, t + 0.06);
+    v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(0.05 * far, t + 0.01); v.gain.exponentialRampToValueAtTime(0.0001, t + 0.08); o.connect(v).connect(place || out); o.start(t); o.stop(t + 0.1);
+  }
+  birds = setTimeout(bird, 3500 + Math.random() * 7000);
+}
+function fade(to) { const t = sound.currentTime, g = out.gain, v = g.value; g.cancelScheduledValues(t); g.setValueAtTime(v, t); g.linearRampToValueAtTime(to, t + FADE); }
+
+// ---- the button starts it; a tap anywhere pauses it ----
+const button = document.querySelector('button'); let awake = null;
+async function stayAwake(on) { try { if (on && !awake) { awake = await navigator.wakeLock?.request('screen') ?? null; awake?.addEventListener('release', () => { awake = null; }); if (!playing) stayAwake(false); } else if (!on) { await awake?.release(); awake = null; } } catch { awake = null; } }
+function relax() {
+  if (playing) return; playing = true; clearTimeout(rest); button.classList.add('away'); button.blur();
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older phones */ }            // so an iPhone's silent switch doesn't mute it
+  try { if (!sound) build(); sound.resume(); fade(VOLUME); clearTimeout(birds); birds = setTimeout(bird, 2000); } catch { /* no sound here: the posters go on */ }
+  stayAwake(true);
+}
+function pause() {
+  if (!playing) return; playing = false; clearTimeout(birds); button.classList.remove('away'); stayAwake(false);
+  if (sound) { fade(0); rest = setTimeout(() => { if (!playing) sound.suspend(); }, FADE * 1000 + 100); }
+}
+button.addEventListener('click', (e) => { e.stopPropagation(); relax(); });
+document.addEventListener('click', pause);
+document.addEventListener('keydown', (e) => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === 'Escape') pause(); else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); playing ? pause() : relax(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden || !playing) return; sound?.resume(); stayAwake(true); });      // after a call, or back from another app
+turn();
+</script>
+</body>
+</html>
