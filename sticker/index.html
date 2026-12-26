@@ -10,7 +10,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#2a4fc0,#121a3d);--card:light-dark(#fff,#202b5c);--soft:light-dark(#e9eefc,#2f3c78);--ink:light-dark(#17204a,#f1f4ff);--mute:light-dark(#56608a,#b7c0e8);--sun:#ffcb3d;--red:#e0392b}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-html,body{height:100%;overscroll-behavior:none}
+html,body{height:100%;touch-action:manipulation;overscroll-behavior:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:700 15px/1.35 Nunito,system-ui,sans-serif;overflow:hidden;display:grid;height:100dvh;gap:12px;padding:12px;grid:"tray head head" auto "tray stage outs" minmax(0,1fr)/312px minmax(0,1fr) 196px;-webkit-user-select:none;user-select:none}
 button,input{font:inherit;color:inherit}
 button{border:0;background:none;cursor:pointer;padding:0;border-radius:12px}
@@ -115,9 +115,10 @@ dialog{border:0;border-radius:20px;background:var(--card);color:var(--ink);max-w
  #bar.low{flex-direction:column;align-items:stretch;justify-content:center}#bar.low button{flex:0 1 72px;width:100%}
  #menu h2{font-size:18px;margin:10px 12px 4px}#cats,#list{grid-template-columns:1fr 1fr;padding:2px 8px 10px}#back{margin:8px;min-height:44px;font-size:15px;line-height:1.1;gap:6px;padding:0 8px}}
 @media(pointer:coarse) and (orientation:landscape) and (max-width:1100px){#head h1{display:none}#head{justify-content:center}}
-/* full screen: the page, the top row, and on touch screens the tools */
+/* full screen: the page, the top row and the tools, which stay in sight the whole time */
 body.full #tray,body.full #outs{display:none}
-body.full{grid:"head" auto "stage" minmax(0,1fr)/minmax(0,1fr)}
+body.full{grid:"head outs" auto "stage outs" minmax(0,1fr)/minmax(0,1fr) 96px}
+@media(pointer:fine) and (min-width:641px){.full #bar.low{flex-direction:column;align-items:stretch;justify-content:center}.full #bar.low button{flex:0 1 72px;width:100%}}
 @media(pointer:coarse),(max-width:640px){body.full{grid:"head" auto "stage" minmax(0,1fr) "outs" 62px/minmax(0,1fr)}}
 @media(pointer:coarse) and (orientation:landscape){body.full{grid:"head stage outs" minmax(0,1fr)/48px minmax(0,1fr) 78px}
  .full #head{flex-direction:column;justify-content:center;align-items:stretch;gap:4px}.full #head h1,.full #new,.full #open,.full claude-share{display:none}.full #head .b{padding:0;justify-content:center}.full .seg{flex-direction:column}.full #bgBox{left:54px;right:auto;top:0;width:300px;max-width:none;max-height:calc(100dvh - 20px)}}
@@ -659,7 +660,7 @@ let U=1,thumbT=0;const cv=$('cv');
 function fit(){const f=$('stage'),gap=small.matches?4:16,r=Math.min((f.clientWidth-gap)/pw(),(f.clientHeight-gap)/ph()),d=Math.min(2,devicePixelRatio||1);U=r;const w=pw()*r,h=ph()*r,n=[Math.round(w*d),Math.round(h*d)];if(cv.width!=n[0]||cv.height!=n[1]){cv.width=n[0];cv.height=n[1]}
   for(const e of[cv,$('hint')])Object.assign(e.style,{width:w+'px',height:h+'px',left:(f.clientWidth-w)/2+'px',top:(f.clientHeight-h)/2+'px'});paint()}
 let due=0;function paint(){if(!due)due=requestAnimationFrame(()=>{due=0;draw(cv,view);frame()})}
-function frame(){const i=S.items[sel],b=$('box'),m=$('bar');$('hint').hidden=S.items.length>0;b.hidden=!i;const low=small.matches;const all=low&&document.body.classList.contains('full');m.hidden=!all&&(b.hidden||!!drag&&!low);for(const x of m.children)x.disabled=!i;document.body.classList.toggle('busy',low&&!b.hidden);if(b.hidden)return;
+function frame(){const i=S.items[sel],b=$('box'),m=$('bar');$('hint').hidden=S.items.length>0;b.hidden=!i;const low=fixed(),all=document.body.classList.contains('full');m.hidden=!all&&(b.hidden||!!drag&&!low);for(const x of m.children)x.disabled=!i;document.body.classList.toggle('busy',low&&!b.hidden);if(b.hidden)return;
   // the frame is never smaller than a fingertip needs, so the handles leave room to grab the sticker itself
   const q=INFO[i.id],w0=q.w*i.s*U,h0=q.h*i.s*U,o=Math.max(0,(96-Math.min(w0,h0))/2),w=w0+o*2,h=h0+o*2,cx=cv.offsetLeft+i.x*U,cy=cv.offsetTop+i.y*U;Object.assign(b.style,{width:w+'px',height:h+'px',left:cx-w/2+'px',top:cy-h/2+'px',transform:`rotate(${i.r}rad)`});
   // the turning handle sits above the sticker, or below it when there is no room at the top
@@ -689,7 +690,7 @@ function turn(o){if(S.o==o)return;const W=pw(),H=ph();S.o=o;for(const i of S.ite
 const I={flip:'<path d="M12 3v18M8 7l-5 10h5zM16 7l5 10h-5z"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V4h12"/>',up:'<path d="M12 19V5M6 11l6-6 6 6"/>',down:'<path d="M12 5v14M6 13l6 6 6-6"/>',del:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'};
 $('bar').innerHTML=[['flip','Flip','Mirror it'],['copy','Copy','Another one (Ctrl D)'],['up','Forward','In front of the next sticker'],['down','Back','Behind the next sticker'],['del','Delete','Take it off the page']].map(([k,n,t])=>`<button data-k="${k}" title="${t}"${k=='del'?' class="x"':''}><svg viewBox="0 0 24 24">${I[k]}</svg>${n}</button>`).join('')+'<button class="d" data-k="done" title="Finish with this sticker"><svg viewBox="0 0 24 24"><path d="m5 13 5 5L19 7"/></svg>Done</button>';
 // phones and tablets
-const small=matchMedia('(pointer:coarse),(max-width:640px)'),seat=()=>{const m=$('bar');m.classList.toggle('low',small.matches);m.style.cssText='';(small.matches?document.body:$('stage')).append(m);paint()};small.onchange=seat;
+const small=matchMedia('(pointer:coarse),(max-width:640px)'),fixed=()=>small.matches||document.body.classList.contains('full'),seat=()=>{const m=$('bar');m.classList.toggle('low',fixed());m.style.cssText='';(fixed()?document.body:$('stage')).append(m);paint()};small.onchange=seat;
 $('bar').onclick=e=>{const k=e.target.closest('button')?.dataset.k;({flip,copy:()=>dup(),up:()=>layer(1),down:()=>layer(-1),del,done:()=>{sel=-1;paint()}})[k]?.()};
 
 /* ---------- Fingers, mouse and keys ---------- */
@@ -702,10 +703,10 @@ cv.onpointerdown=e=>{if(e.button)return;pop();cv.focus({preventScroll:true});con
 cv.onpointermove=e=>{const p=at(e);if(!fingers.has(e.pointerId)){cv.style.cursor=e.pointerType=='mouse'&&hit(...p)>=0?'move':'';return}fingers.set(e.pointerId,p);const i=cur();if(!drag||!i)return;
   if(drag.k=='move'){i.x=clamp(drag.i.x+p[0]-drag.p[0],-60,pw()+60);i.y=clamp(drag.i.y+p[1]-drag.p[1],-60,ph()+60)}
   else if(drag.k=='pinch'&&fingers.size==2){const t=two(),o=drag.t;i.s=size(i,drag.i.s*t.d/o.d);i.r=level(drag.i.r+t.a-o.a);i.x=drag.i.x+t.x-o.x;i.y=drag.i.y+t.y-o.y}paint()};
-// two quick taps on the page: full screen and back
-let tap=null;cv.addEventListener('pointerdown',e=>{tap={...tap,x1:e.clientX,y1:e.clientY,many:fingers.size>1}});
-cv.addEventListener('pointerup',e=>{if(!tap||tap.many||Math.hypot(e.clientX-tap.x1,e.clientY-tap.y1)>12){tap=null;return}if(tap.t&&e.timeStamp-tap.t<360&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<28){tap=null;full()}else tap={t:e.timeStamp,x:e.clientX,y:e.clientY}});
-function full(v=!document.body.classList.contains('full')){document.body.classList.toggle('full',v);$('full').setAttribute('aria-pressed',v);pop();try{if(v)document.documentElement.requestFullscreen?.()?.catch(()=>{});else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch{}
+// a double-click or double-tap on the page, or on the blue around it: full screen and back
+let tap=null;$('stage').addEventListener('pointerdown',e=>{tap=e.button||e.target.closest('#bar,#box i')?null:{...tap,x1:e.clientX,y1:e.clientY,many:fingers.size>1}});
+$('stage').addEventListener('pointerup',e=>{if(!tap||tap.many||Math.hypot(e.clientX-tap.x1,e.clientY-tap.y1)>12){tap=null;return}if(tap.t&&e.timeStamp-tap.t<600&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<28){tap=null;full()}else tap={t:e.timeStamp,x:e.clientX,y:e.clientY}});
+function full(v=!document.body.classList.contains('full')){document.body.classList.toggle('full',v);$('full').setAttribute('aria-pressed',v);seat();pop();try{if(v)document.documentElement.requestFullscreen?.()?.catch(()=>{});else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch{}
   if(v)toast(small.matches?'Double-tap the page to go back to the stickers':'Double-click the page to go back to the stickers');fit()}
 $('full').onclick=()=>full();document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('full'))full(false)});
 cv.onpointerup=cv.onpointercancel=e=>{if(!fingers.delete(e.pointerId))return;if(fingers.size){drag=null;return}drag=null;commit()};
