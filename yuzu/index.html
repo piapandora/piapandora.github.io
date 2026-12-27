@@ -713,6 +713,7 @@ class Level {
   dispose() { scene.remove(this.root); this.root.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !o.geometry.shared) o.geometry.dispose(); if (o.material && o.material !== MAT && o.material !== GLOW && !o.material.keep) { o.material.map?.dispose(); o.material.dispose(); } }); }
 }
 // ───────── Creatures and the job in each level ─────────
+const QR = new THREE.Quaternion(), AX = V();
 const flatD = (a, b) => hypot(a.x - b.x, a.z - b.z);
 function goal(L, label, total, targets) { L.goal = { n: 0, total, label, targets, clock: null }; return L.goal; }
 function bump(L, quiet) { const g = L.goal; if (L.complete) return; g.n++; if (!quiet) snd.step1(); ui.goal(); if (g.n >= g.total) finishGoal(L); }
@@ -788,7 +789,7 @@ const task = {
         v.y -= 24 * dt; const sp = hypot(v.x, v.z), k = max(0, 1 - fr * dt); v.x *= k; v.z *= k; e.p.addScaledVector(v, dt); const q = V(e.p.x, e.p.y - 1.25, e.p.z), ox = q.x, oz = q.z; if (L.walls(q, 1.15, 2.2, .9)) { const nx = q.x - ox, nz = q.z - oz, l = hypot(nx, nz) || 1, dn = (v.x * nx + v.z * nz) / l; if (dn < 0) { v.x -= 1.6 * dn * nx / l; v.z -= 1.6 * dn * nz / l; } e.p.x = q.x; e.p.z = q.z; }
         const g0 = max(L.on(e.p.x, e.p.z, e.p.y), L.seaY() - .3), gy = g0 + 1.25; if (e.p.y < gy) { e.p.y = gy; if (v.y < -5) v.y *= -.35; else v.y = 0; if (g0 > -1e8) { v.x -= (L.on(e.p.x + .4, e.p.z, e.p.y + 1) - L.on(e.p.x - .4, e.p.z, e.p.y + 1)) * 6 * dt * (g0 > .2 ? 1 : 0); v.z -= (L.on(e.p.x, e.p.z + .4, e.p.y + 1) - L.on(e.p.x, e.p.z - .4, e.p.y + 1)) * 6 * dt * (g0 > .2 ? 1 : 0); } }
         e.wet = L.floor !== 'void' && L.on(e.p.x, e.p.z, e.p.y) < 0 ? (e.wet || 0) + dt : 0; if (e.wet > 2.5 || e.p.y < -30 || hypot(e.p.x - x, e.p.z - z) > 90) { e.p.set(x, y + 4, z); v.set(0, 0, 0); ui.say('', 'The ball rolled away, so here is a fresh one.'); }
-        if (sp > .05) { M4.makeRotationAxis(V(v.z, 0, -v.x).normalize(), sp * dt / 1.25); m.matrix.premultiply(M4); m.quaternion.setFromRotationMatrix(M4.multiply(new THREE.Matrix4().makeRotationFromQuaternion(m.quaternion))); }
+        if (sp > .05) m.quaternion.premultiply(QR.setFromAxisAngle(AX.set(v.z / sp, 0, -v.x / sp), sp * dt / 1.25)).normalize(); // keep it a pure rotation, or the ball slowly stretches
         g.position.copy(e.p); const dx = e.p.x - pl.p.x, dz = e.p.z - pl.p.z, d = hypot(dx, dz); if (d < 2.1 && abs(pl.p.y + .7 - e.p.y) < 2) { const ps = max(4, hypot(pl.v.x, pl.v.z) * 1.12), cur = (v.x * dx + v.z * dz) / d; if (cur < ps) { v.x += dx / d * (ps - cur); v.z += dz / d * (ps - cur); if (ps > 14) snd.clonk(); } e.p.x = pl.p.x + dx / d * 2.1; e.p.z = pl.p.z + dz / d * 2.1; }
         for (const p of ps) if (!p.v && !p.dead && flatD(p.p, e.p) < 2 && abs(p.p.y - e.p.y) < 3) p.hit('ball', V(v.x, 0, v.z).normalize());
         for (const q of zs) if (!q.full && flatD(q, e.p) < 2.7 && e.p.y < q.y + 3) { q.full = true; e.done = true; e.z = q; popAt(e.p, '#ffe08a', 24); bump(L); }
@@ -1168,7 +1169,7 @@ const TALK = {
 function npc(W, x, z, [kind, hat, name, lines]) {
   const y = W.on(x, z), c = kind === 'capy' ? capybara(false, hat || 'none') : null, m = c ? c.root : mesh(kind); if (c) dress(c, { hat: hat || 'none', scarf: Object.keys(DYE)[name.length % 8] }); W.add(m, x, y, z); W.hold(x, z, 2); W.cols.push(W.post(x, y, z, .8, 1.6)); const l = label(name, '#fff4dc', .75); W.add(l, x, y + (c ? 3.5 : 3.3), z);
   W.ticks.push((dt, t) => { const d = hypot(pl.p.x - x, pl.p.z - z), on = game.talk?.name === name; if (d < 9) m.rotation.y += angDiff(m.rotation.y, atan2(pl.p.x - x, pl.p.z - z)) * min(1, 5 * dt); if (c) { c.say = on; animCapy(c, dt, {}); } m.position.y = y + (on ? abs(sin(t * 9)) * .18 : c ? 0 : abs(sin(t * 2)) * .06); l.visible = d < 24 && d > 4.2 && game.mode === 'play' && !game.scene; });
-  return W.use(x, z, 3.3, 'Talk to ' + name, () => talk(name, lines, kind));
+  const u = W.use(x, z, 3.3, 'Talk to ' + name, () => { talk(name, lines, kind); game.talk.at = V(x, y + 1.3, z); }); u.far = 10; return u;
 }
 function talk(name, lines, kind) { game.talk = { name, lines, i: 0, kind }; pl.v.set(0, 0, 0); save.met[name] = 1; store(); if (count(save.met) >= 12) award('chatty'); ui.talk(); }
 function talkNext() { const t = game.talk; if (!t) return; t.i++; if (t.i >= t.lines.length) { game.talk = null; t.end?.(); } ui.talk(); }
@@ -1210,7 +1211,7 @@ function challenge(W, x, z, isl) {
   const id = W.def.id, type = chType(id), [name, text, n, secs] = CH[type], spots = []; W.prop('totem', x, z, { hold: 2.5, a: atan2(W.start.x - x, W.start.z - z) }); W.add(label(name, '#ffc83a', .8), x, W.on(x, z) + 3.9, z);
   const near = W.isl.filter(c => !c.cave && c.R >= 7 && hypot(c.x - x, c.z - z) < c.R + 30 && abs(c.y - isl.y) < 7).sort((a, b) => hypot(a.x - x, a.z - z) - hypot(b.x - x, b.z - z)).slice(0, 2); const L0 = near.length ? near : [isl]; for (let i = 0; i < n; i++) { const p = W.free(L0[i % L0.length], 1.1, .1, .85) || W.free(isl, .6, .05, .9); if (p) { spots.push(p); W.hold(p[0], p[1], 1.4); } }
   W.chSpots = spots; W.chIsl = isl;
-  W.use(x, z, 3.2, name + ': start', () => { if (!game.ch) startCh(W, type, spots, secs * D().time); });
+  W.use(x, z, 3.2, name + ': start', () => { if (!game.ch) startCh(W, type, spots, secs * D().time); }).far = 6;
 }
 function startCh(L, type, spots, secs) {
   const ch = game.ch = { L, type, n: 0, total: spots.length, t: secs, run: 0, es: [] }; snd.step1(); ui.say(CH[type][0], `${CH[type][1]} in ${floor(secs)} seconds!`, 2.5); const got = () => { ch.n++; snd.yuzu(ch.n); ui.ch(); if (ch.n >= ch.total) endCh(true); };
@@ -1261,7 +1262,7 @@ function extras(W) {
 // ── Home Springs: shop, friends, the bath house, and a party once the Grand Grump is beaten
 function hubExtras(W) {
   W.acts = []; W.rx = rng(77); const c = W.isl[0], at = (deg, r) => [cos(deg * PI / 180) * r, sin(deg * PI / 180) * r];
-  { const [x, z] = at(32, 19); const m = W.prop('stall', x, z, { hold: 3.5, a: atan2(-x, -z) }), y = m.position.y, k = capybara(false, 'straw'); W.add(k.root, x + x / 19 * 1.2, y, z + z / 19 * 1.2); k.root.rotation.y = atan2(-x, -z); W.cols.push(W.post(x, y, z, 1.7, 1.3)); W.ticks.push(dt => animCapy(k, dt, {})); W.add(label('Peel & Co.', '#ffc83a', 1.1), x, y + 4.8, z); W.use(x - x / 19 * 2, z - z / 19 * 2, 3.4, 'Open the shop', () => openPanel('pShop')); }
+  { const [x, z] = at(32, 19); const m = W.prop('stall', x, z, { hold: 3.5, a: atan2(-x, -z) }), y = m.position.y, k = capybara(false, 'straw'); W.add(k.root, x + x / 19 * 1.2, y, z + z / 19 * 1.2); k.root.rotation.y = atan2(-x, -z); W.cols.push(W.post(x, y, z, 1.7, 1.3)); W.ticks.push(dt => animCapy(k, dt, {})); W.add(label('Peel & Co.', '#ffc83a', 1.1), x, y + 4.8, z); W.use(x - x / 19 * 2, z - z / 19 * 2, 3.4, 'Open the shop', () => openPanel('pShop')).far = 10; }
   npc(W, ...at(120, 17), ['capy', 'flowers', 'Granny Suds', springs() >= 24 ? ['Twenty-four springs. I have run out of towels and I have never been happier.'] : ['Every spring you relight sends a friend home to this pool.', 'Look for caves, dear. Waterfalls always hide something. So do cracked floors.', 'And that small bird is Pip. Pip fetches yuzu. Pip judges nobody.']]);
   npc(W, ...at(205, 19), ['penguin', 0, 'Lost Larry', ['I took a wrong turn at the glacier.', 'There are mirrors deep in some caves. They come out in other levels. That is how I got here. And there. And here again.']]);
   npc(W, ...at(300, 19), ['tortoise', 0, 'Turbo Tortoise', ['Gold medal in the derby? Under eighteen and a half seconds. I have only done it in dreams.', 'The two speedways hand out medals as well.']]);
@@ -1320,7 +1321,7 @@ const pl = {
   back(s, faint) { if (this.down) return; this.down = true; if (game.ch) endCh(null); const k = game.L.inCave; if (k && (s === game.L.start || s === game.L.cp)) s = { x: k.x, z: k.z + k.R - 5, y: k.y + .1, yaw: 0 }; fade(() => { this.place(s); this.down = false; this.inv = 1.5; if (faint || this.hp <= 0) { this.hp = D().hp; ui.hp(); ui.say('Shake it off', 'Your progress in this level is safe.', 2.5); } }); },
   step(dt, i) {
     const L = game.L, p = this.p, v = this.v, G = 27 * L.grav, turbo = L.turbo; this.inv -= dt; this.puffT -= dt; this.stun = max(0, (this.stun || 0) - dt); if (this.down) return;
-    this.rollCd -= dt; if (this.fly) return this.arc(dt); if (game.talk) { v.x = v.z = 0; return; }
+    this.rollCd -= dt; if (this.fly) return this.arc(dt); if (game.talk) { v.x = v.z = 0; const q = game.talk.at; if (q) this.face += angDiff(this.face, atan2(q.x - p.x, q.z - p.z)) * min(1, 8 * dt); return; }
     // Heading from camera
     const fx = -sin(this.yaw), fz = -cos(this.yaw), rx = cos(this.yaw), rz = -sin(this.yaw); let mx = fx * i.y + rx * i.x, mz = fz * i.y + rz * i.x, m = min(1, hypot(mx, mz));
     this.dash = i.dash && this.stun <= 0 && !this.swim; if (this.dash && m < .2) { const a = game.fp ? this.yaw + PI : this.face; mx = sin(a); mz = cos(a); m = 1; }
@@ -1355,8 +1356,8 @@ const pl = {
     // Footsteps, and a good shake after a swim
     const spd = hypot(v.x, v.z); if (this.ground) { if (this.wet) { this.wet = false; hero.shake = .9; for (let q = 0; q < 14; q++) puff(p.x, p.y + 1, p.z, { col: '#dff6ff', s: .13, v: 5, up: 2, g: 9 }); snd.chirp(); } this.stepT = (this.stepT || 0) + spd * dt; if (this.stepT > 2.6) { this.stepT = 0; snd.foot(this.ground.post || this.ground.tile || L.inCave ? 'stone' : !this.ground.disc ? 'wood' : L.def.w === 3 ? 'snow' : 'soft'); } }
     // Talk, start things, or puff steam
-    let near = null, nd = 1e9; for (const u of L.acts) { const d = hypot(p.x - u.x, p.z - u.z); if (d < u.r && abs(p.y - u.y) < 3 && d < nd) { nd = d; near = u; } } game.near = near;
-    if (inp.hit.puff && near && this.ground && !L.ents.some(e => !e.dead && e.foe && flatD(e.p, p) < 6)) { inp.hit.puff = false; near.go(); return; }
+    game.near = this.reach(L); const near = game.near;
+    if (inp.hit.puff && near) { inp.hit.puff = false; near.go(); return; }
     if (inp.hit.puff && this.puffT <= 0 && this.stun <= 0) { this.puffT = .38; snd.puff(); rumble(40, .25); const a = this.face, dx = sin(a), dz = cos(a), up = game.fp ? clamp(-this.pitch, -.6, .9) : 0; for (let k = 0; k < 12; k++) puff(p.x + dx * (game.fp ? 3.4 : 1.4), p.y + (game.fp ? .9 : 1.25), p.z + dz * (game.fp ? 3.4 : 1.4), { s: game.fp ? .2 : .3, v: 1.6, up: up * 14, l: .42, grow: 1.6, dir: V(dx * (9 + k), 0, dz * (9 + k)) }); this.swing(dx, dz); }
     if (this.dash) for (const e of L.ents) if (!e.dead && e.hit && !e.big && flatD(e.p, p) < e.r + 1.15 && p.y < e.p.y + e.h && p.y + 1.4 > e.p.y) { if ((e.dashT || 0) < L.t) { e.dashT = L.t + .4; e.hit('dash', V(sin(this.face), 0, cos(this.face))); } } else if (!e.dead && e.big && flatD(e.p, p) < e.r + 1.4 && abs(p.y - e.p.y) < 4) e.hit('dash');
     // Collect
@@ -1365,6 +1366,16 @@ const pl = {
     const s = L.spr; if (s?.hot && !game.busy && L.complete && hypot(p.x - s.x, p.z - s.z) < 2.6 && p.y < s.y + 1.2) soak();
   },
   take(q) { const L = game.L; q.got = true; this.combo = L.t - (this.lastY || 0) < 1.2 ? (this.combo || 0) + 1 : 0; this.lastY = L.t; snd.yuzu(this.combo); if (this.combo % 8 === 7) snd.chirp(); puff(q.x, q.y, q.z, { n: 5, col: '#ffe08a', s: .16, v: 4 }); (save.yz[L.def.id] ||= []).push(q.i); store(); ui.yz(); if (L.yuzu.every(q => q.got)) { snd.win(); award('pick'); ui.say('Every yuzu!', 'This level is picked clean.', 3); } checkAwards(); },
+  // Who can we talk to (or what can we use)? Right beside us always counts; from further off, whoever we look at or face.
+  reach(L) {
+    if (!this.ground && !this.swim) return null; const p = this.p, busy = r => L.ents.some(e => { if (e.dead || !e.hit || e.done || e.open || e.up) return false; const x = e.p.x - p.x, z = e.p.z - p.z, d = hypot(x, z); return abs(e.p.y - p.y) < 5 && (e.foe ? d < 6 : r && d < 6 + e.r && (x * sin(this.face) + z * cos(this.face)) / (d || 1) > .6); });
+    if (busy(false)) return null; const lx = -sin(this.yaw), lz = -cos(this.yaw), fx = sin(this.face), fz = cos(this.face); let best = null, bs = 1e9;
+    for (const u of L.acts) {
+      const x = u.x - p.x, z = u.z - p.z, d = hypot(x, z) || .01, far = u.far || u.r, close = d < u.r; if (d > far || abs(p.y - u.y) > (close ? 3 : 5)) continue;
+      const k = max((x * lx + z * lz) / d, game.fp ? -1 : (x * fx + z * fz) / d); if (!close) { if (k < (game.fp ? .86 : .7) || busy(true)) continue; let wall = false; for (let i = 1; i < 8 && !wall; i++) { const t = i / 8 * (1 - 1.6 / d); wall = L.solid(p.x + x * t, lerp(p.y, u.y, t) + 1.5, p.z + z * t); } if (wall) continue; }
+      const s = d - k * 5; if (s < bs) { bs = s; best = u; }
+    } return best;
+  },
   // Ground slam lands
   land() { this.slam = 0; const p = this.p, L = game.L; snd.hiss(.35, .9, 260); snd.tone(110, .3, 'sine', .6, .5); rumble(200, 1); hero.sq = 1; this.v.y = 5; this.ground = null; this.jumped = true; for (let k = 0; k < 22; k++) { const a = k / 22 * TAU; puff(p.x + cos(a), p.y + .3, p.z + sin(a), { s: .38, v: .5, l: .55, dir: V(cos(a) * 10, 1.5, sin(a) * 10) }); } let n = 0; for (const e of [...L.ents]) if (!e.dead && e.hit && flatD(e.p, p) < 4.2 + e.r && abs(e.p.y - p.y) < 4) { e.hit('slam', V(e.p.x - p.x, 0, e.p.z - p.z).normalize()); n++; } if (n >= 3) award('slam3'); },
   toggleLock() { if (this.lock) { this.lock = null; return; } let b = null, bd = 34; for (const e of game.L.ents) if (!e.dead && (e.foe || e.bull)) { const d = flatD(e.p, this.p) - (e.big ? 20 : 0); if (d < bd && abs(e.p.y - this.p.y) < 14) { bd = d; b = e; } } this.lock = b; if (b) snd.tone(900, .07, 'square', .08, 1.3); else ui.say('', 'Nothing nearby to lock on to.', 1.2); },
@@ -1378,7 +1389,7 @@ const pl = {
 const camPos = V(), camAt = V(); let snapCam = true, fov = 60, dist = 8.5;
 function stepCam(dt, i) {
   const L = game.L, p = pl.p; inp.lookT += dt; const k = save.set.look; pl.yaw -= inp.lx * k; pl.pitch += inp.ly * k * (save.set.inv ? -1 : 1); inp.lx = inp.ly = 0; pl.pitch = clamp(pl.pitch, game.fp ? -1.35 : -.75, 1.3);
-  const sp = hypot(pl.v.x, pl.v.z); if (pl.lock) { const q = pl.lock.p; pl.yaw += angDiff(pl.yaw, atan2(p.x - q.x, p.z - q.z)) * min(1, 7 * dt); if (game.fp) pl.pitch = damp(pl.pitch, atan2(p.y + 1.7 - q.y - pl.lock.h * .5, max(2, flatD(p, q))), 7, dt); else pl.pitch = damp(pl.pitch, .24, 3, dt); } else if (!game.fp && save.set.auto && inp.lookT > .9 && sp > 3) { const d = angDiff(pl.yaw + PI, pl.face); pl.yaw += clamp(sin(clamp(d, -PI / 2, PI / 2)) * (abs(d) > 2.5 ? .25 : 1), -1, 1) * 1.7 * dt; pl.pitch = damp(pl.pitch, L.turbo ? .12 : .26, .9, dt); }
+  const sp = hypot(pl.v.x, pl.v.z); if (game.fp && game.talk?.at) { const q = game.talk.at; pl.yaw += angDiff(pl.yaw, atan2(p.x - q.x, p.z - q.z)) * min(1, 6 * dt); pl.pitch = damp(pl.pitch, atan2(p.y + 1.75 - q.y, max(2, flatD(p, q))), 6, dt); } else if (pl.lock) { const q = pl.lock.p; pl.yaw += angDiff(pl.yaw, atan2(p.x - q.x, p.z - q.z)) * min(1, 7 * dt); if (game.fp) pl.pitch = damp(pl.pitch, atan2(p.y + 1.7 - q.y - pl.lock.h * .5, max(2, flatD(p, q))), 7, dt); else pl.pitch = damp(pl.pitch, .24, 3, dt); } else if (!game.fp && save.set.auto && inp.lookT > .9 && sp > 3) { const d = angDiff(pl.yaw + PI, pl.face); pl.yaw += clamp(sin(clamp(d, -PI / 2, PI / 2)) * (abs(d) > 2.5 ? .25 : 1), -1, 1) * 1.7 * dt; pl.pitch = damp(pl.pitch, L.turbo ? .12 : .26, .9, dt); }
   const cp = cos(pl.pitch), dir = V(sin(pl.yaw) * cp, sin(pl.pitch), cos(pl.yaw) * cp);
   if (game.fp) { const bobY = pl.ground ? abs(sin(hero.t)) * .07 * min(1, sp / 8) : 0; cam.position.set(p.x - sin(pl.yaw) * .75, p.y + 1.75 + bobY, p.z - cos(pl.yaw) * .75); cam.lookAt(cam.position.x - dir.x, cam.position.y - dir.y, cam.position.z - dir.z); fpv.position.y = damp(fpv.position.y, pl.thrust ? .05 : pl.dash ? -.03 : bobY * -.5, 9, dt); }
   else {
@@ -1515,7 +1526,7 @@ Object.assign(ui, {
 function stepHud(dt) {
   toastT -= dt; if (toastT < 0 && $('toast').classList.contains('on')) { $('toast').classList.remove('on'); toastT = .4; } else if (toastT < 0 && toastQ.length) { const [a, b] = toastQ.shift(); $('toa').textContent = a; $('tob').textContent = b; $('toast').classList.add('on'); toastT = 4; snd.step1(); }
   const c = game.ch; if (c) { if (!game.talk) { c.t -= dt; c.run += dt; } $('cht').textContent = max(0, c.t).toFixed(1); if (c.t <= 0) endCh(false); }
-  const n = game.near && !game.talk && !game.scene && pl.ground ? game.near.text : '', e = $('use'); if (e.dataset.t !== n) { e.dataset.t = n; e.hidden = !n; e.textContent = n ? `${inp.touch ? 'Puff' : keyLabel(keyOf('puff'))}: ${n}` : ''; } if (inp.touch) $('tP').textContent = n ? 'Use' : 'Puff';
+  const n = game.near && !game.talk && !game.scene ? game.near.text : '', e = $('use'); if (e.dataset.t !== n) { e.dataset.t = n; e.hidden = !n; e.textContent = n ? `${inp.touch ? 'Puff' : keyLabel(keyOf('puff'))}: ${n}` : ''; } if (inp.touch) $('tP').textContent = n ? 'Use' : 'Puff';
   const l = pl.lock; lockM.visible = !!l && !game.photo; if (l) lockM.position.set(l.p.x, l.p.y + l.h * .6, l.p.z); $('cross').hidden = !(game.fp && game.mode === 'play' && !game.panel && !game.scene && !game.photo); if (game.fp) { const d = V(); cam.getWorldDirection(d); const o = cam.position, k = has('up:puff') ? 1.5 : 1; $('cross').classList.toggle('hot', game.L.ents.some(e => { if (e.dead || !e.hit) return false; const x = e.p.x - o.x, y = e.p.y + e.h / 2 - o.y, z = e.p.z - o.z, l = hypot(x, y, z); return l < (9 + e.r) * k && (x * d.x + y * d.y + z * d.z) / l > cos(min(.5, (e.r + 1.1) / l)); })); }
 }
 $('tkb').onclick = () => { talkNext(); cv.focus(); };
