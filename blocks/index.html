@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Pia Blocks</title>
-<meta name="claude:search" content="Pia Blocks is a falling-block puzzle game in the style of Tetris. Pieces speed up only until a level the player chooses, then the pace stays flat and the game goes on for as long as they like. Has hold, next queue, ghost piece, wall kicks, T-spins, combos and touch controls, and remembers the best score. Settings and keys can be changed, with each default marked. Desert mesa scenery with a dark red board.">
+<meta name="claude:search" content="Pia Blocks is a falling-block puzzle game in the style of Tetris. Pieces speed up only until a level the player chooses, then the pace stays flat and the game goes on for as long as they like. Has hold, next queue, ghost piece, wall kicks, T-spins, combos and touch controls, and remembers the best score. Settings and keys can be changed, with each default marked. Desert mesa scenery with a dark red board, and a start screen where a hot-air balloon lowers a piece into a valley of blocks.">
+<link rel="icon" type="image/png" href="https://www.piapandora.com/tickletrio/misc/icons8-feather-55.png">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Lilita+One&display=swap">
 <style>
@@ -57,6 +58,11 @@ button,input{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){#say.on{opacity:1}}
 #count{position:absolute;inset:0;display:grid;place-items:center;font-size:96px;pointer-events:none}
 #menu{position:absolute;inset:12px;overflow:auto;background:#1c0a12e8;border-radius:8px;padding:18px;line-height:1.4;display:flex;flex-direction:column;gap:14px;touch-action:auto}
+#art{display:none;position:absolute;inset:12px;width:calc(100% - 24px);height:calc(100% - 24px);border-radius:8px}
+/* start screen: the picture shows, and the words sit on a dark foot at the bottom */
+.title #art{display:block}
+.title #menu{background:none}
+.title #home{margin:auto -18px -18px;padding:54px 18px 20px;gap:11px;background:linear-gradient(#1c0a1200,var(--well) 90px)}
 #menu h1{font-size:clamp(32px,6vh,44px)}
 #menu p{margin:0;color:var(--soft);font-size:15px}
 #home,#opts{display:flex;flex-direction:column;gap:14px}
@@ -94,12 +100,14 @@ button,input{font:inherit;color:inherit}
 #wellbox{padding:6px;border-radius:12px;box-shadow:none}
 #stats{grid-area:stats;grid-column:1/-1;display:flex;gap:18px;padding-right:56px;margin:0}
 #holdbox{grid-area:hold}#nextbox{grid-area:next}
-#wellbox{grid-area:well;justify-self:center}#menu{inset:6px}
+#wellbox{grid-area:well;justify-self:center}#menu{inset:6px}#art{inset:6px;width:calc(100% - 12px);height:calc(100% - 12px)}
+.title #menu p{font-size:14px}
 .num,#score{font-size:19px}.lab{font-size:13px}.box>.lab{font-size:14px;text-align:start}
 #holdc,#nexts canvas{width:70px;height:40px;margin:0}
 #nexts{display:flex;justify-content:space-between;gap:4px;margin:0}
 #pace{display:none}
 #pausebtn{grid-area:pause;grid-column:1/-1;justify-self:end;align-self:start;margin:0;width:44px;height:44px;background:#5a2a3a;border:0;box-shadow:none;border-radius:12px}}
+@media(max-height:660px){.title #mp{display:none}#menu h1{font-size:27px}}
 </style>
 <svg id="land" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
 <defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky2)"/><stop offset=".75" stop-color="var(--sky1)"/></linearGradient></defs>
@@ -128,6 +136,10 @@ button,input{font:inherit;color:inherit}
     <canvas id="well" aria-label="Game board"></canvas>
     <div id="say" role="status"></div>
     <div id="count" class="num" hidden></div>
+    <svg id="art" viewBox="0 0 330 660" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+<defs><g id="bT"><path fill="#873f70" d="M0.5 0.5h32v32h-32z"/><path fill="#c263a0" d="M0.5 0.5h32v27.7h-32z"/><path fill="#e8a3cf" d="M0.5 0.5h32v4.3h-32z"/><path fill="#873f70" opacity=".4" d="M0.5 18.5h32v2.6h-32z"/></g><g id="bZ"><path fill="#981f1c" d="M0.5 0.5h32v32h-32z"/><path fill="#df4636" d="M0.5 0.5h32v27.7h-32z"/><path fill="#ff8d7c" d="M0.5 0.5h32v4.3h-32z"/><path fill="#981f1c" opacity=".4" d="M0.5 18.5h32v2.6h-32z"/></g><g id="bL"><path fill="#b45a1c" d="M0.5 0.5h32v32h-32z"/><path fill="#f08a3a" d="M0.5 0.5h32v27.7h-32z"/><path fill="#ffbd80" d="M0.5 0.5h32v4.3h-32z"/><path fill="#b45a1c" opacity=".4" d="M0.5 18.5h32v2.6h-32z"/></g><g id="bI"><path fill="#4f9c9f" d="M0.5 0.5h32v32h-32z"/><path fill="#86d4d0" d="M0.5 0.5h32v27.7h-32z"/><path fill="#c6f1ec" d="M0.5 0.5h32v4.3h-32z"/><path fill="#4f9c9f" opacity=".4" d="M0.5 18.5h32v2.6h-32z"/></g><g id="bK"><path fill="#1a6468" d="M0.5 0.5h32v32h-32z"/><path fill="#2f9c96" d="M0.5 0.5h32v27.7h-32z"/><path fill="#7ed3c8" d="M0.5 0.5h32v4.3h-32z"/><path fill="#1a6468" opacity=".4" d="M0.5 18.5h32v2.6h-32z"/></g><g id="bO"><path fill="#b98f24" d="M0.5 0.5h32v32h-32z"/><path fill="#f5cb55" d="M0.5 0.5h32v27.7h-32z"/><path fill="#ffe9a1" d="M0.5 0.5h32v4.3h-32z"/><path fill="#b98f24" opacity=".4" d="M0.5 18.5h32v2.6h-32z"/></g><g id="bS"><path fill="#567f33" d="M0.5 0.5h32v32h-32z"/><path fill="#86b657" d="M0.5 0.5h32v27.7h-32z"/><path fill="#bfdf97" d="M0.5 0.5h32v4.3h-32z"/><path fill="#567f33" opacity=".4" d="M0.5 18.5h32v2.6h-32z"/></g><g id="br2"><path fill="#7d2b38" d="M0.5 0.5h32v32h-32z"/><path fill="#b0413f" d="M0.5 0.5h32v27.7h-32z"/><path fill="#d9604f" d="M0.5 0.5h32v4.3h-32z"/><path fill="#7d2b38" opacity=".4" d="M0.5 18.5h32v2.6h-32z"/></g><g id="br3"><path fill="#5f2130" d="M0.5 0.5h32v32h-32z"/><path fill="#8f3540" d="M0.5 0.5h32v27.7h-32z"/><path fill="#b0413f" d="M0.5 0.5h32v4.3h-32z"/><path fill="#5f2130" opacity=".4" d="M0.5 18.5h32v2.6h-32z"/></g><g id="br4"><path fill="#48172a" d="M0.5 0.5h32v32h-32z"/><path fill="#6e2433" d="M0.5 0.5h32v27.7h-32z"/><path fill="#8f3540" d="M0.5 0.5h32v4.3h-32z"/><path fill="#48172a" opacity=".4" d="M0.5 18.5h32v2.6h-32z"/></g><g id="br1"><path fill="#a8413d" d="M0.5 0.5h32v32h-32z"/><path fill="#d9604f" d="M0.5 0.5h32v27.7h-32z"/><path fill="#f39a72" d="M0.5 0.5h32v4.3h-32z"/><path fill="#a8413d" opacity=".4" d="M0.5 18.5h32v2.6h-32z"/></g><g id="bJ"><path fill="#345a9b" d="M0.5 0.5h32v32h-32z"/><path fill="#5684cf" d="M0.5 0.5h32v27.7h-32z"/><path fill="#93b5ec" d="M0.5 0.5h32v4.3h-32z"/><path fill="#345a9b" opacity=".4" d="M0.5 18.5h32v2.6h-32z"/></g></defs>
+<defs><linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8404a"/><stop offset="0.3" stop-color="#ee7a5c"/><stop offset="0.55" stop-color="#ffd49a"/></linearGradient></defs><path fill="url(#dusk)" d="M0 0h330v660H0z"/><circle cx="232" cy="236" r="46" fill="#fff0c4"/><path fill="#ffd9b0" opacity=".4" d="M-10 70q50-20 100-4 40-16 86 4z"/><path fill="#e98a63" d="M0 330h60l14-46q3-9 12-9h40q9 0 12 9l14 46h178v330H0z"/><use href="#br2" x="0" y="396"/><use href="#br3" x="0" y="363"/><use href="#br4" x="0" y="330"/><use href="#br4" x="0" y="297"/><use href="#br4" x="0" y="264"/><use href="#br1" x="0" y="231"/><use href="#br2" x="33" y="396"/><use href="#br3" x="33" y="363"/><use href="#br3" x="33" y="330"/><use href="#br3" x="33" y="297"/><use href="#br4" x="33" y="264"/><use href="#br1" x="33" y="231"/><use href="#br2" x="66" y="396"/><use href="#br3" x="66" y="363"/><use href="#br3" x="66" y="330"/><use href="#br3" x="66" y="297"/><use href="#br2" x="99" y="396"/><use href="#br3" x="99" y="363"/><use href="#br1" x="99" y="330"/><use href="#br4" x="132" y="396"/><use href="#br4" x="132" y="363"/><use href="#br4" x="132" y="330"/><use href="#br4" x="165" y="396"/><use href="#br1" x="165" y="363"/><use href="#br4" x="198" y="396"/><use href="#br1" x="198" y="363"/><use href="#br1" x="198" y="330"/><use href="#br4" x="231" y="396"/><use href="#br1" x="231" y="363"/><use href="#br2" x="231" y="330"/><use href="#br4" x="264" y="396"/><use href="#br2" x="264" y="363"/><use href="#br2" x="264" y="330"/><use href="#br3" x="264" y="297"/><use href="#br3" x="264" y="264"/><use href="#br2" x="297" y="396"/><use href="#br2" x="297" y="363"/><use href="#br2" x="297" y="330"/><use href="#br2" x="297" y="297"/><use href="#br2" x="297" y="264"/><use href="#br2" x="297" y="231"/><use href="#br2" x="297" y="198"/><g transform="translate(181.5 104) scale(1.3)"><path fill="#2f9c96" d="M0-62C38-62 60-34 60-4 60 26 28 46 16 60h-32C-28 46-60 26-60-4-60-34-38-62 0-62z"/><path fill="#7ed3c8" d="M0-62C16-62 26-34 26-4 26 26 12 46 7 60H-7C-12 46-26 26-26-4-26-34-16-62 0-62z"/><path fill="#1c0a12" opacity=".2" d="M0-62C-38-62-60-34-60-4-60 26-28 46-16 60h8C-20 44-46 24-46-4-46-32-28-58 0-62z"/><path fill="#fff0e0" d="M-59-14h118q2 12 0 22h-118q-2-11 0-22z"/></g><path stroke="#32141f" stroke-width="2.4" d="M165 179.4L148.5 268M198 179.4L214.5 268"/><use href="#bI" x="132" y="268"/><use href="#bI" x="165" y="268"/><use href="#bI" x="198" y="268"/><use href="#bI" x="165" y="301"/><path stroke="#32141f" stroke-width="1.2" d="M45.5 121.0L43.0 135.0"/><path stroke="#32141f" stroke-width="1.2" d="M58.5 121.0L61.0 135.0"/><g transform="translate(52 92) scale(0.5)"><path fill="#f5cb55" d="M0-62C38-62 60-34 60-4 60 26 28 46 16 60h-32C-28 46-60 26-60-4-60-34-38-62 0-62z"/><path fill="#ffe9a1" d="M0-62C16-62 26-34 26-4 26 26 12 46 7 60H-7C-12 46-26 26-26-4-26-34-16-62 0-62z"/><path fill="#1c0a12" opacity=".2" d="M0-62C-38-62-60-34-60-4-60 26-28 46-16 60h8C-20 44-46 24-46-4-46-32-28-58 0-62z"/><path fill="#df4636" d="M-59-14h118q2 12 0 22h-118q-2-11 0-22z"/></g><use href="#bO" transform="translate(34 135) scale(0.545)"/><use href="#bO" transform="translate(52 135) scale(0.545)"/><use href="#bO" transform="translate(34 153) scale(0.545)"/><use href="#bO" transform="translate(52 153) scale(0.545)"/><path stroke="#32141f" stroke-width="1.2" d="M283.3 142.9L276.0 154.9"/><path stroke="#32141f" stroke-width="1.2" d="M292.7 142.9L300.0 166.9"/><g transform="translate(288 122) scale(0.36)"><path fill="#c263a0" d="M0-62C38-62 60-34 60-4 60 26 28 46 16 60h-32C-28 46-60 26-60-4-60-34-38-62 0-62z"/><path fill="#e8a3cf" d="M0-62C16-62 26-34 26-4 26 26 12 46 7 60H-7C-12 46-26 26-26-4-26-34-16-62 0-62z"/><path fill="#1c0a12" opacity=".2" d="M0-62C-38-62-60-34-60-4-60 26-28 46-16 60h8C-20 44-46 24-46-4-46-32-28-58 0-62z"/><path fill="#fff0e0" d="M-59-14h118q2 12 0 22h-118q-2-11 0-22z"/></g><use href="#bJ" transform="translate(270 154.9) scale(0.364)"/><use href="#bJ" transform="translate(270 166.9) scale(0.364)"/><use href="#bJ" transform="translate(282 166.9) scale(0.364)"/><use href="#bJ" transform="translate(294 166.9) scale(0.364)"/>
+</svg>
     <div id="menu">
       <div id="home">
       <h1 id="mt">Pia Blocks</h1>
@@ -357,7 +369,7 @@ function menu(){
   $('play').textContent=saved?'Resume':mode==='over'?'Play again':'Play';$('fresh').hidden=mode==='menu';
 }
 function go(){
-  wake();document.activeElement?.blur();$('menu').hidden=true;$('pausebtn').style.visibility='';letGo();
+  wake();document.activeElement?.blur();$('menu').hidden=true;$('wellbox').classList.remove('title');$('pausebtn').style.visibility='';letGo();
   if(!G||G.over){mode='play';newGame();if(mode==='play')save()}
   else{mode='count';cnt=1350;$('count').hidden=false}
 }
@@ -394,7 +406,7 @@ function bind(k,key){const old=set.keys[k],o=ACT.find(([x])=>x!==k&&set.keys[x][
 for(const [k] of ACT)$('k-'+k).onclick=()=>listen(wait===k?'':k);
 $('opts').addEventListener('click',ev=>{const k=ev.target.dataset.u;if(!k)return;if(k in DEF){set[k]=DEF[k];changed(k)}else bind(k,DEFK[k])});
 $('reset').onclick=()=>{set={...DEF,keys:{...DEFK}};listen('');changed()};
-function opts(open){listen('');$('home').hidden=open;$('opts').hidden=!open;$('menu').scrollTop=0}
+function opts(open){listen('');$('home').hidden=open;$('opts').hidden=!open;$('wellbox').classList.toggle('title',mode==='menu'&&!open);$('menu').scrollTop=0}
 $('openopts').onclick=()=>{opts(true);$('done').focus()};$('done').onclick=()=>{opts(false);$('openopts').focus()};
 /* saved settings are merged over the defaults, skipping anything malformed */
 function load(v){if(!v)return;
