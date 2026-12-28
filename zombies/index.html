@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Puppies vs Zombies</title>
+<link rel="icon" type="image/png" href="https://www.piapandora.com/tickletrio/misc/icons8-feather-55.png">
 <meta name="claude:search" content="A silly lawn tower defense game. Players choose up to six of seventeen puppy breeds, collect bone biscuits, train and dress up their dogs, and bark away waves of zombies who want the couch. Thirty-five levels across garden, sunset, snow, beach, park, vet, swimming pool, night, rooftop, night pool and stormy night roof settings with bosses, plus a daily challenge, endless mode, tennis ball bowling, a whack-a-mole style zombie bonking game and a memory game. Cartoon style, lane defense, strategy, casual game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@500;700;900&display=swap">
@@ -135,6 +136,13 @@ body.home #stage{grid-column:1/3;grid-row:1/3}
 #tray{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:5px}#tray .card{height:clamp(56px,9.4vh,76px)!important}#tray .card canvas{height:auto!important;flex:1;min-height:0}#tray .card b{font-size:15px!important;line-height:17px!important}#tray .card:nth-last-child(-n+3){height:clamp(46px,7vh,56px)!important}#tray .card:nth-last-child(-n+2) b{font-size:12.5px!important}
 #bar #nextw{position:absolute;top:auto;right:0;bottom:0;left:calc(50% + 3px);height:clamp(46px,7vh,56px);min-height:0!important;justify-content:center;padding:2px 6px!important;font-size:15px!important;border-width:3px}#bar #nextw[hidden]{display:none}#bar #nextw{gap:4px;overflow:hidden}#bar #nextw div{gap:1px}#bar #nextw span{font-size:13px}#bar #nextw canvas{width:23px;height:25px}#bar #nextw b{font-size:13px}#bar #nextw b span{padding:3px 5px;font-size:12.5px}#info{width:100%}#tray:has(.card:last-child:is(:nth-child(6n),:nth-child(6n+4),:nth-child(6n+5)))~#nextw{position:static;width:100%;margin-top:5px}
 #board #hint{max-height:47px!important;font-size:15px!important;order:3}}
+/* a tablet held upright: the same arrangement as the phone, with tablet sized buttons */
+@media(min-width:561px) and (max-width:1100px) and (orientation:portrait){#app{gap:9px;padding:9px}#info{order:0;flex-wrap:wrap;gap:9px;width:100%}#stage{order:1}#bar{order:2;position:relative;display:block}body.nobar #bar,body.nobar #bank{display:none!important}
+#lvl{display:none}#info button{flex:1 1 auto;height:56px;font-size:21px}#info #bPause{flex:1.6 1 auto;font-size:24px}
+#bank{order:4;color:var(--ink);flex:0 0 156px;width:156px;height:42px;grid-template-columns:auto auto;gap:8px;font-size:26px}#bank canvas{width:42px;height:31px}#prog{order:5;flex:1 1 300px;height:30px;align-self:center}
+#tray{grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}#tray .card{height:clamp(84px,9.4vh,116px)}#tray .card canvas{height:auto;flex:1;min-height:0}#tray .card b{font-size:22px;line-height:26px}#tray .card:nth-last-child(-n+3){height:clamp(70px,7.2vh,86px)}#tray .card:nth-last-child(-n+2) b{font-size:19px}
+#bar #nextw{position:absolute;top:auto;right:0;bottom:0;left:calc(50% + 4.5px);height:clamp(70px,7.2vh,86px);min-height:0;justify-content:center;gap:10px;padding:4px 10px;font-size:21px;overflow:hidden}#bar #nextw[hidden]{display:none}#bar #nextw canvas{width:38px;height:42px}#tray:has(.card:last-child:is(:nth-child(6n),:nth-child(6n+4),:nth-child(6n+5)))~#nextw{position:static!important;width:100%;margin-top:9px}
+#board{display:flex;flex-direction:column;align-items:center;gap:8px}#board #hint{position:static;max-height:58px;font-size:20px;order:3}body.home #nextw{display:none}}
 @media(max-height:480px) and (min-aspect-ratio:19/10){.wel{flex-direction:row!important;height:100%;box-sizing:border-box;padding:0 6px!important;gap:6px!important}.wel nav{flex:1 1 0;height:100%;box-sizing:border-box;padding:5px 0;justify-content:center;flex-direction:column;flex-wrap:nowrap!important;align-items:stretch;gap:min(7px,1.8vh)!important}.wpic{flex:none!important;height:auto!important;width:min(calc(100vw - 236px),177.78vh)!important;margin:0!important;border-radius:14px!important}#modal.home .btn{min-height:0!important;height:auto;flex:0 1 48px;font-size:14px!important;line-height:1.05;padding:2px 5px!important}}
 html{touch-action:manipulation}#eye{position:fixed;inset:0;visibility:hidden;pointer-events:none}
 #app{box-sizing:border-box;margin:var(--et,0px) var(--er,0px) 0 var(--el,0px);height:calc(100% - var(--et,0px) - var(--eb,0px))!important}#modal{inset:var(--et,0px) var(--er,0px) var(--eb,0px) var(--el,0px)!important}
@@ -1699,8 +1707,8 @@ const cell=m=>[Math.floor((m.y-Y0)/CH),Math.floor((m.x-X0)/CW)];
 const inside=m=>m.x>=0&&m.x<=W&&m.y>=0&&m.y<=H;
 let swiped=0,acted=false,tap=null;
 /* double click or double tap on an empty spot: full screen on and off. Taps that do something in the game never count */
-const fsOK=()=>!!(document.fullscreenEnabled||document.webkitFullscreenEnabled),fsOn=()=>document.fullscreenElement||document.webkitFullscreenElement;
-function fullscreen(){try{const e=document.documentElement;if(fsOn()){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return}
+const FD=()=>{try{return window.name==='pvz-phone'?parent.document:document}catch(e){return document}};const fsOK=()=>!!(FD().fullscreenEnabled||FD().webkitFullscreenEnabled),fsOn=()=>FD().fullscreenElement||FD().webkitFullscreenElement;
+function fullscreen(){try{const e=FD().documentElement;if(fsOn()){(FD().exitFullscreen||FD().webkitExitFullscreen).call(FD());return}
  if(!fsOK()){toast('This browser does not allow full screen');return}
  const q=(e.requestFullscreen||e.webkitRequestFullscreen).call(e);const ok=()=>toast('Double-click an empty spot to leave full screen');q&&q.then?q.then(ok).catch(()=>toast('Full screen was blocked here')):ok()}catch(x){toast('Full screen was blocked here')}}
 document.addEventListener('click',e=>{const t=e.target;if(e.detail===0||t.closest?.('button,input,select,label,a,.box')||t===cv&&!paused&&(acted||sel||G&&G.mini||performance.now()-lastAct<700)){tap=null;return}
@@ -1735,31 +1743,36 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&!paused
 addEventListener('pagehide',()=>{if(G&&!G.over)saveRun()});
 /* a phone on its side: puppies on the left, buttons on the right, and a lower, wider lawn that fills all the room between them */
 const lowQ=matchMedia('(max-height:480px) and (orientation:landscape)');/* and an upright phone: one row of small buttons, then the biggest lawn that fits, and the puppies under it where the thumbs are */
-const tallQ=matchMedia('(max-width:560px) and (orientation:portrait)');let lowOn=false,tallOn=false,sideM=0,fitK='';
+const tallQ=matchMedia('(max-width:1100px) and (orientation:portrait)');let lowOn=false,tallOn=false,sideM=0,fitK='';
 function sides(){const m=lowQ.matches?1:tallQ.matches?2:0;if(m===sideM)return;sideM=m;lowOn=m===1;tallOn=m===2;$('bar').prepend($('bank'));$('board').insertBefore($('nextw'),$('hint'));$('lvl').after($('prog'));if(lowOn){$('info').prepend($('nextw'));$('bar').prepend($('prog'))}if(tallOn){$('info').insertBefore($('bank'),$('prog'));$('bar').append($('nextw'))}}
-function fit(){sides();const tall=tallOn,b=$('stage').getBoundingClientRect();Y0=100;CH=tall?150:97;SS=tall?1.42:1;H=tall?Y0+ROWS*CH+32:600;fitK=sideM+'|'+(G&&G.mini||0);
- if(tall&&!(G&&G.mini===3)&&b.width>100){H=cl(Math.round(W*(b.height-62)/(b.width-8)),760,1330);CH=(H-Y0-32)/ROWS;SS=cl(CH/105,1.25,G&&G.mini===2?1.42:1.75)}
+function fit(){sides();const tall=tallOn,b=$('stage').getBoundingClientRect(),hb=innerWidth>560?66:54;Y0=100;CH=tall?150:97;SS=tall?1.42:1;H=tall?Y0+ROWS*CH+32:600;fitK=sideM+'|'+(G&&G.mini||0);
+ if(tall&&!(G&&G.mini===3)&&b.width>100){H=cl(Math.round(W*(b.height-hb-8)/(b.width-8)),760,1330);CH=(H-Y0-32)/ROWS;SS=cl(CH/105,1.25,G&&G.mini===2?1.42:1.75)}
  if(lowOn&&!(G&&G.mini===3)&&b.width>100){H=cl(Math.round(W*(b.height-8)/(b.width-8)),440,680);Y0=Math.round(cl(100-(600-H)*.3,56,100));CH=(H-Y0-15)/ROWS;SS=CH<97?Math.min(1,CH/97*1.1):CH/97}
- const w=Math.max(200,Math.min(b.width,(b.height-8-(tall?54:0))*W/H+8)),h=(w-8)*H/W;DPR=Math.min(2,devicePixelRatio||1);cv.style.width=w+'px';cv.style.height=h+8+'px';cv.width=Math.round((w-8)*DPR);cv.height=Math.round(h*DPR);sc=cv.width/W;$('board').style.setProperty('--s',(w-8)/W);$('board').style.setProperty('--sky',(Y0-6)*(w-8)/W+'px');seat()}
+ const w=Math.max(200,Math.min(b.width,(b.height-8-(tall?hb:0))*W/H+8)),h=(w-8)*H/W;DPR=Math.min(2,devicePixelRatio||1);cv.style.width=w+'px';cv.style.height=h+8+'px';cv.width=Math.round((w-8)*DPR);cv.height=Math.round(h*DPR);sc=cv.width/W;$('board').style.setProperty('--s',(w-8)/W);$('board').style.setProperty('--sky',(Y0-6)*(w-8)/W+'px');seat()}
 /* a phone in full screen can report more height than you can see (system bars, rounded corners, a frame that sticks out). So an invisible
    sheet over the whole page tells how much of it is really on the screen, and the game stays inside that */
 const EDGE=[0,0,0,0],touchy=matchMedia('(pointer:coarse)').matches;let seen=[0,0];
 /* on some sites and in Chrome's desktop mode a phone draws the page 980 wide and shows only a corner of it: ask for the phone size, and else fit into the corner */
 {const w='width=device-width,initial-scale=1,viewport-fit=contain';let m=document.querySelector('meta[name=viewport]');if(!m){m=document.createElement('meta');m.name='viewport';document.head.append(m)}if(touchy&&!/device-width/.test(m.content))m.content=w}
-function edges(){const D=document.documentElement,cw=D.clientWidth,ch=D.clientHeight,land=cw>ch,sh=land?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height),full=touchy&&(!!fsOn()||ch>sh*.8),v=window.visualViewport,typing=/TEXTAREA/.test(document.activeElement?.tagName||'')||document.activeElement?.type==='text';if(typing)return;let t=0,b=0,l=0,r=0;
+function edges(){if(framed)return;const D=document.documentElement,cw=D.clientWidth,ch=D.clientHeight,land=cw>ch,sh=land?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height),full=touchy&&(!!fsOn()||ch>sh*.8),v=window.visualViewport,typing=/TEXTAREA/.test(document.activeElement?.tagName||'')||document.activeElement?.type==='text';if(typing)return;let t=0,b=0,l=0,r=0;
  if(full){[t,b]=seen;if(t+b>ch*.35)t=b=0;if(land&&ch<480&&fsOn())b+=8}
  if(touchy&&v&&(v.width<cw-3||v.height<ch-3)&&v.width>240&&v.height>160){t=Math.max(t,v.offsetTop);l=Math.max(0,v.offsetLeft);b=Math.max(b,ch-v.offsetTop-v.height);r=Math.max(0,cw-v.offsetLeft-v.width)}
  const N=[t,b,l,r].map(x=>Math.max(0,Math.round(x)));if(N.every((x,i)=>x===EDGE[i]))return;N.forEach((x,i)=>{EDGE[i]=x;D.style.setProperty(['--et','--eb','--el','--er'][i],x+'px')});fit();snug()}
 {const e=document.createElement('div');e.id='eye';document.body.append(e);new IntersectionObserver(L=>{const x=L[L.length-1],B=x.boundingClientRect,I=x.intersectionRect;seen=x.isIntersecting?[Math.max(0,I.top-B.top),Math.max(0,B.bottom-I.bottom)]:[0,0];edges()},{threshold:Array.from({length:201},(_,i)=>i/200)}).observe(e);
  const again=()=>[0,150,500,1200].forEach(t=>setTimeout(edges,t));for(const n of['resize','orientationchange'])addEventListener(n,again);for(const n of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(n,again);for(const n of['resize','scroll'])window.visualViewport?.addEventListener(n,edges);again()}
-const ro=new ResizeObserver(()=>{fit();draw()});ro.observe($('stage'));
+const ro=new ResizeObserver(()=>{if(framed)return;fit();draw()});ro.observe($('stage'));
 let last=0,saveT=0;
-function frame(n){{const k=sideM+'|'+(G&&G.mini||0);if(fitK!==k){document.body.classList.toggle('nobar',!!(G&&G.mini));fit()}}const dt=Math.min(.05,(n-(last||n))/1000);last=n;clock+=dt;if(G&&!paused){for(let i=0;i<fast;i++)if(G)G.mini?G.over||(G.mini===3?zenTick:G.mini===4?catsTick:G.mini===2?whackTick:bowlTick)(dt):tick(dt);if((saveT+=dt)>4){saveT=0;saveRun()}}ui();if(G)draw();requestAnimationFrame(frame)}
+function frame(n){if(framed)return;{const k=sideM+'|'+(G&&G.mini||0);if(fitK!==k){document.body.classList.toggle('nobar',!!(G&&G.mini));fit()}}const dt=Math.min(.05,(n-(last||n))/1000);last=n;clock+=dt;if(G&&!paused){for(let i=0;i<fast;i++)if(G)G.mini?G.over||(G.mini===3?zenTick:G.mini===4?catsTick:G.mini===2?whackTick:bowlTick)(dt):tick(dt);if((saveT+=dt)>4){saveT=0;saveRun()}}ui();if(G)draw();requestAnimationFrame(frame)}
 function boot(){fit();applyLang();Promise.all(artReady).then(()=>{if(ZR.gary)icon($('phead'),()=>{const h=ZR.gary.head,s=80/Math.max(h[3],h[4]);c.drawImage(h[0],0,0,h[3]*s,h[4]*s)},1,2,0)});icon($('bankIcon'),()=>bone(1),1.55,44,33);ACT.home();requestAnimationFrame(frame)}
+/* Chrome's "desktop site" lays an upright phone out 980 wide and ignores the size we ask for: then the game puts itself in a frame of real phone size, blown up to fill the screen */
+const PAGE=document.documentElement.outerHTML,inPhone=window.name==='pvz-phone';let framed=false;
+function wideUp(){const D=document.documentElement;return touchy&&!inPhone&&D.clientWidth>620&&D.clientHeight>D.clientWidth*1.65}
+function phoneFrame(){framed=true;if(G&&!G.over)saveRun();G=null;const f=document.createElement('iframe'),size=()=>{const D=document.documentElement,w=D.clientWidth,h=D.clientHeight,k=w/(w>h?800:380);f.style.cssText='position:fixed;left:0;top:0;border:0;z-index:99999;transform-origin:0 0;width:'+w/k+'px;height:'+h/k+'px;transform:scale('+k+')'};f.name='pvz-phone';f.title='Puppies vs Zombies';f.allow='fullscreen; autoplay';f.allowFullscreen=true;size();f.srcdoc='<!DOCTYPE html>'+PAGE;$('app').remove();modal.remove();document.body.append(f);for(const n of['resize','orientationchange'])addEventListener(n,()=>[0,200,700].forEach(t=>setTimeout(size,t)))}
+function start(){if(wideUp())return phoneFrame();boot();addEventListener('resize',()=>setTimeout(()=>{if(!framed&&wideUp())phoneFrame()},400))}
 const ready=Promise.race([Promise.all([ZPUP.decode().catch(()=>{}),...artReady,...Object.values(SPR).filter(d=>d.src).map(d=>d.img.decode().catch(()=>{}))]),new Promise(r=>setTimeout(r,5000))]);
 Promise.all(artReady).then(()=>{if(cards.length)tray()});
 window.claude?.hot?.snapshot?.(()=>{if(G&&!G.over)saveRun();return{}});
-if(window.claude?.hot?.ready)window.claude.hot.ready(()=>ready.then(boot));else ready.then(boot);
+if(window.claude?.hot?.ready)window.claude.hot.ready(()=>ready.then(start));else ready.then(start);
 /* ============ SAVE CODE ============ */
 /* the whole game progress as a piece of text, to take to another device */
 const OLD='puppies-old',cc64=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return(h>>>0).toString(36).padStart(7,'0')};
