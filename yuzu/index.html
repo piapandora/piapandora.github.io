@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Yuzu Skies</title><link rel="artifact-thumbnail" href="thumb.jpg">
+<link rel="icon" type="image/png" href="https://www.piapandora.com/tickletrio/misc/icons8-feather-55.png">
 <meta name="claude:search" content="Yuzu Skies is a 3D platform adventure game played in the browser. You fly a capybara with a jetpack across 24 floating-island levels in six worlds, collecting yuzu, exploring caves and castles, buying hats and relighting hot springs, in third or first person. Soft, colourful low-poly look built with three.js, in the spirit of late-1990s collectathon platformers. Works with keyboard and mouse, gamepad or touch.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@500;700;900&display=swap">
@@ -620,7 +621,7 @@ class Level {
   B(x, y, z, hx, hz, h = 1, o = {}) {
     const a = o.a || 0, c = { x, y, z, hx, hz, h, c: cos(a), s: sin(a), a, slope: o.slope || 0, mv: o.mv, x0: x, y0: y, z0: z, max: hypot(hx, hz), vx: 0, vy: 0, vz: 0 };
     c.top = (px, pz) => c.y + (c.slope ? clamp((px - c.x) * c.s + (pz - c.z) * c.c, -hz, hz) * c.slope : 0); this.cols.push(c);
-    if (o.look !== null) { const m = new THREE.Mesh(this.boxGeo(hx, hz, h, o.col || this.w.path, o.look || 'stone', c.slope), MAT); m.rotation.y = a; m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; this.root.add(m); c.mesh = m; }
+    if (o.look !== null) { const m = new THREE.Mesh(this.boxGeo(hx, hz, h, o.col || this.w.path, o.look || 'stone', c.slope), MAT); m.geometry.shared = false; m.rotation.y = a; m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; this.root.add(m); c.mesh = m; }
     return c;
   }
   boxGeo(hx, hz, h, col, look, slope) {
@@ -1125,6 +1126,7 @@ function makeCave(W, ex, ez, ang, kind) {
   // Way out, and in some caves a mirror to another level
   const ring = (x, z, a, b) => { const s = new THREE.Mesh(new THREE.CircleGeometry(1.9, 24), new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { t: windT, a: { value: C(a) }, b: { value: C(b) } }, vertexShader: 'varying vec2 u;void main(){u=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u;uniform vec3 a,b;uniform float t;void main(){float r=length(u),w=atan(u.y,u.x)+r*9.-t*1.4;gl_FragColor=vec4(mix(b,a,.5+.5*sin(w*3.)*(r*1.8)),1.);\n#include <colorspace_fragment>\n}' })); s.position.set(x, Y + 2.1, z); s.rotation.y = atan2(X - x, Z - z); W.add(s); W.prop('mouth', x, z, { y: Y, hold: 2.5, s: .85, a: s.rotation.y }); };
   ring(X, Z + R - 1.4, w.sky[2], '#ffffff'); const to = wayOf(id); if (to) { k.way = { x: X + R - 2, z: Z }; ring(k.way.x, k.way.z, WORLDS[LEVELS[to - 1].w].sky[0], WORLDS[LEVELS[to - 1].w].sky[2]); W.add(label('To ' + LEVELS[to - 1].name, '#fff4dc', .8), k.way.x - 1, Y + 5.6, Z); }
+  W.isl.forEach(c => { if (c.x > 500) c.cave = true; });
   // The entrance itself
   const y = W.on(ex, ez); k.gate = { x: ex, z: ez, y, open: kind === 'mouth' }; if (kind === 'mouth') { W.prop('mouth', ex, ez, { a: ang, hold: 3 }); const d = new THREE.Mesh(new THREE.CircleGeometry(2.1, 20), new THREE.MeshBasicMaterial({ color: '#3a2858' })); d.rotation.y = ang; W.add(d, ex, y + 1.5, ez); }
   else { const m = W.prop('slabs', ex, ez, { hold: 3 }), hole = new THREE.Mesh(new THREE.CircleGeometry(1.9, 22), new THREE.MeshBasicMaterial({ color: '#3a2858' })); hole.rotation.x = -PI / 2; hole.visible = false; W.add(hole, ex, y + .1, ez); const e = ent(W, new THREE.Group(), ex, y, ez, 1.6, 1.4, { hit(how) { if (e.dead) return; if (how !== 'slam') { ui.once('crack', `The floor is cracked. Jump, then press ${inp.touch ? 'Slam' : keyLabel(keyOf('slam'))} to slam through it!`); return; } e.dead = true; m.visible = false; hole.visible = true; k.gate.open = true; snd.pop(); snd.hiss(.6, .8, 300); puff(ex, y + .5, ez, { n: 22, col: '#d8c4b4', s: .4, v: 6, up: 4, g: 12 }); } }); if (save.caves[id]) { e.dead = true; m.visible = false; hole.visible = true; k.gate.open = true; } }
@@ -1169,7 +1171,7 @@ const TALK = {
 function npc(W, x, z, [kind, hat, name, lines]) {
   const y = W.on(x, z), c = kind === 'capy' ? capybara(false, hat || 'none') : null, m = c ? c.root : mesh(kind); if (c) dress(c, { hat: hat || 'none', scarf: Object.keys(DYE)[name.length % 8] }); W.add(m, x, y, z); W.hold(x, z, 2); W.cols.push(W.post(x, y, z, .8, 1.6)); const l = label(name, '#fff4dc', .75); W.add(l, x, y + (c ? 3.5 : 3.3), z);
   W.ticks.push((dt, t) => { const d = hypot(pl.p.x - x, pl.p.z - z), on = game.talk?.name === name; if (d < 9) m.rotation.y += angDiff(m.rotation.y, atan2(pl.p.x - x, pl.p.z - z)) * min(1, 5 * dt); if (c) { c.say = on; animCapy(c, dt, {}); } m.position.y = y + (on ? abs(sin(t * 9)) * .18 : c ? 0 : abs(sin(t * 2)) * .06); l.visible = d < 24 && d > 4.2 && game.mode === 'play' && !game.scene; });
-  const u = W.use(x, z, 3.3, 'Talk to ' + name, () => { talk(name, lines, kind); game.talk.at = V(x, y + 1.3, z); }); u.far = 10; return u;
+  const u = W.use(x, z, 3.3, 'Talk to ' + name, () => { talk(name, lines, kind); game.talk.at = V(x, y + 1.3, z); }); u.far = 8; return u;
 }
 function talk(name, lines, kind) { game.talk = { name, lines, i: 0, kind }; pl.v.set(0, 0, 0); save.met[name] = 1; store(); if (count(save.met) >= 12) award('chatty'); ui.talk(); }
 function talkNext() { const t = game.talk; if (!t) return; t.i++; if (t.i >= t.lines.length) { game.talk = null; t.end?.(); } ui.talk(); }
@@ -1262,7 +1264,7 @@ function extras(W) {
 // ── Home Springs: shop, friends, the bath house, and a party once the Grand Grump is beaten
 function hubExtras(W) {
   W.acts = []; W.rx = rng(77); const c = W.isl[0], at = (deg, r) => [cos(deg * PI / 180) * r, sin(deg * PI / 180) * r];
-  { const [x, z] = at(32, 19); const m = W.prop('stall', x, z, { hold: 3.5, a: atan2(-x, -z) }), y = m.position.y, k = capybara(false, 'straw'); W.add(k.root, x + x / 19 * 1.2, y, z + z / 19 * 1.2); k.root.rotation.y = atan2(-x, -z); W.cols.push(W.post(x, y, z, 1.7, 1.3)); W.ticks.push(dt => animCapy(k, dt, {})); W.add(label('Peel & Co.', '#ffc83a', 1.1), x, y + 4.8, z); W.use(x - x / 19 * 2, z - z / 19 * 2, 3.4, 'Open the shop', () => openPanel('pShop')).far = 10; }
+  { const [x, z] = at(32, 19); const m = W.prop('stall', x, z, { hold: 3.5, a: atan2(-x, -z) }), y = m.position.y, k = capybara(false, 'straw'); W.add(k.root, x + x / 19 * 1.2, y, z + z / 19 * 1.2); k.root.rotation.y = atan2(-x, -z); W.cols.push(W.post(x, y, z, 1.7, 1.3)); W.ticks.push(dt => animCapy(k, dt, {})); W.add(label('Peel & Co.', '#ffc83a', 1.1), x, y + 4.8, z); W.use(x - x / 19 * 2, z - z / 19 * 2, 3.4, 'Open the shop', () => openPanel('pShop')).far = 8; }
   npc(W, ...at(120, 17), ['capy', 'flowers', 'Granny Suds', springs() >= 24 ? ['Twenty-four springs. I have run out of towels and I have never been happier.'] : ['Every spring you relight sends a friend home to this pool.', 'Look for caves, dear. Waterfalls always hide something. So do cracked floors.', 'And that small bird is Pip. Pip fetches yuzu. Pip judges nobody.']]);
   npc(W, ...at(205, 19), ['penguin', 0, 'Lost Larry', ['I took a wrong turn at the glacier.', 'There are mirrors deep in some caves. They come out in other levels. That is how I got here. And there. And here again.']]);
   npc(W, ...at(300, 19), ['tortoise', 0, 'Turbo Tortoise', ['Gold medal in the derby? Under eighteen and a half seconds. I have only done it in dreams.', 'The two speedways hand out medals as well.']]);
@@ -1371,6 +1373,7 @@ const pl = {
     if (!this.ground && !this.swim) return null; const p = this.p, busy = r => L.ents.some(e => { if (e.dead || !e.hit || e.done || e.open || e.up) return false; const x = e.p.x - p.x, z = e.p.z - p.z, d = hypot(x, z); return abs(e.p.y - p.y) < 5 && (e.foe ? d < 6 : r && d < 6 + e.r && (x * sin(this.face) + z * cos(this.face)) / (d || 1) > .6); });
     if (busy(false)) return null; const lx = -sin(this.yaw), lz = -cos(this.yaw), fx = sin(this.face), fz = cos(this.face); let best = null, bs = 1e9;
     for (const u of L.acts) {
+      if (game.ch && u.text.endsWith(': start')) continue;
       const x = u.x - p.x, z = u.z - p.z, d = hypot(x, z) || .01, far = u.far || u.r, close = d < u.r; if (d > far || abs(p.y - u.y) > (close ? 3 : 5)) continue;
       const k = max((x * lx + z * lz) / d, game.fp ? -1 : (x * fx + z * fz) / d); if (!close) { if (k < (game.fp ? .86 : .7) || busy(true)) continue; let wall = false; for (let i = 1; i < 8 && !wall; i++) { const t = i / 8 * (1 - 1.6 / d); wall = L.solid(p.x + x * t, lerp(p.y, u.y, t) + 1.5, p.z + z * t); } if (wall) continue; }
       const s = d - k * 5; if (s < bs) { bs = s; best = u; }
