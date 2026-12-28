@@ -1524,7 +1524,7 @@ Object.assign(ui, {
   talk() { const t = game.talk, e = $('talk'); e.hidden = !t; $('touch').classList.toggle('chat', !!t); if (!t) return; $('tkn').textContent = t.name; $('tkt').textContent = t.lines[t.i]; $('tkb').textContent = t.i < t.lines.length - 1 ? 'Next' : 'Bye!'; snd.talk({ capy: 1, penguin: 1.4, duck: 1.7, owl: .7, tortoise: .55, magpie: 1.5 }[t.kind]); },
   ch() { const c = game.ch; $('ch').hidden = !c; if (c) $('chn').textContent = `${CH[c.type][0]} ${c.n}/${c.total}`; },
   toast(a, b) { toastQ.push([a, b]); },
-  cloud() { const e = $('cloud'); if (e) e.textContent = { off: 'Saved in this browser only. Sign in to Claude to carry progress between devices.', wait: 'Looking for your saves on other devices…', on: 'Progress follows you to any device where you are signed in.', fail: 'Could not reach your synced saves just now. Progress is still kept in this browser.' }[cloud.state]; }
+  cloud() { const e = $('cloud'); if (e) e.textContent = { off: 'Your progress is saved in this browser.', wait: 'Looking for your saves on other devices…', on: 'Progress follows you to any device where you are signed in.', fail: 'Could not reach your synced saves just now. Progress is still kept in this browser.' }[cloud.state]; }
 });
 function stepHud(dt) {
   toastT -= dt; if (toastT < 0 && $('toast').classList.contains('on')) { $('toast').classList.remove('on'); toastT = .4; } else if (toastT < 0 && toastQ.length) { const [a, b] = toastQ.shift(); $('toa').textContent = a; $('tob').textContent = b; $('toast').classList.add('on'); toastT = 4; snd.step1(); }
