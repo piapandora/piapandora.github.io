@@ -68,7 +68,7 @@
                 <div class="word-field"><label for="w5">Adjective 2</label><input id="w5" type="text" spellcheck="false"></div>
             </div>
             <div class="actions">
-                <button id="ideas-btn">10 Ideas</button>
+                <button id="ideas-btn">6 Ideas</button>
             </div>
         </section>
 
@@ -328,7 +328,7 @@
             state.loading = isLoading;
             brainstormBtn.disabled = isLoading;
             ideasBtn.disabled = isLoading;
-            ideasBtn.innerText = isLoading ? "Thinking..." : "10 Ideas";
+            ideasBtn.innerText = isLoading ? "Thinking..." : "6 Ideas";
         }
 
         async function callWorker(payload) {
@@ -355,7 +355,7 @@
                 const body = variations.length
                     ? `<ul class="variation-list">${variations.map((v, i) => `
                         <li class="variation-item">
-                            <div class="variation-num">Variation ${i + 1}</div>
+                            <div class="variation-num">${esc(v.category || `Variation ${i + 1}`)}</div>
                             <div class="variation-text">${esc(v.idea || v)}</div>
                             ${v.omitted ? `<div class="dropped-note">Left out: ${esc(v.omitted)}</div>` : ''}
                         </li>
@@ -380,7 +380,7 @@
             syncIdeasButton();
         }
 
-        async function generateTenIdeas() {
+        async function generateIdeas() {
             if (state.loading) return;
             const words = inputs.map(el => el.value.trim());
             if (words.some(w => !w)) {
@@ -405,7 +405,7 @@
 
                 state.history.unshift({
                     words: parsed.words || words,
-                    variations: Array.isArray(parsed.variations) ? parsed.variations.slice(0, 10) : [],
+                    variations: Array.isArray(parsed.variations) ? parsed.variations : [],
                     answer: parsed.answer || ""
                 });
                 renderHistory();
@@ -418,7 +418,7 @@
         }
 
         brainstormBtn.addEventListener('click', dealSixWords);
-        ideasBtn.addEventListener('click', generateTenIdeas);
+        ideasBtn.addEventListener('click', generateIdeas);
         inputs.forEach(el => el.addEventListener('input', syncIdeasButton));
 
         window.addEventListener('scroll', () => {
