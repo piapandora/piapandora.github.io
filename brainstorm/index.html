@@ -14,20 +14,41 @@
         .badge.complete { background: #1e8449; color: #fff; }
         .content { max-width: 640px; margin: 0 auto; padding: 40px 24px; }
         .header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 24px; }
-        .app-title { color: #eee; font-size: 1.4rem; font-weight: bold; }
+        /* Title font: Shrikhand (SIL Open Font License), only the letters in "Brainstorm" */
+        @font-face { font-family: "Brainstorm Title"; src: url(data:font/woff2;base64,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) format("woff2"); }
+        .app-title { color: #eee; font-family: "Brainstorm Title", Georgia, serif; font-size: 2.4rem; font-weight: normal; line-height: 1.2; }
+        .app-title span { font-family: system-ui, sans-serif; font-size: 0.8em; }
         button { background: #1e8449; color: white; border: none; padding: 12px 22px; cursor: pointer; font-family: system-ui, sans-serif; font-weight: 600; border-radius: 4px; font-size: 0.95rem; transition: background 0.2s; }
         button:hover { background: #2ecc71; color: #0a0a0a; }
         button:disabled { opacity: 0.5; cursor: not-allowed; }
         .stage { background: #111; border: 1px solid #222; border-radius: 6px; padding: 20px; margin-bottom: 40px; }
         .stage-label { font-family: system-ui, sans-serif; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: #777; margin-bottom: 14px; }
-        .word-inputs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+        /* Spacing grows by the golden ratio from the padlock's width:
+           word to its lock = lock ÷ φ, lock to the next word = lock × φ. Change --lock and the rest follows. */
+        .word-inputs { --phi: 1.618; --lock: 14px; --near: calc(var(--lock) / var(--phi)); --far: calc(var(--lock) * var(--phi));
+            display: grid; grid-template: repeat(2, auto) / repeat(3, minmax(0, 1fr)); grid-auto-flow: column; gap: 12px var(--far); margin-bottom: 18px; }
         .word-field { display: flex; flex-direction: column; gap: 5px; }
         .word-field label { font-family: system-ui, sans-serif; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: #666; }
-        .word-field input { background: #0a0a0a; border: 1px solid #222; padding: 10px 12px; color: #2ecc71; font-family: Georgia, serif; font-size: 1rem; border-radius: 4px; outline: none; width: 100%; }
-        .word-field input:focus { border-color: #2ecc71; }
-        .actions { display: flex; flex-wrap: wrap; gap: 10px; }
-        #ideas-btn { display: none; background: #2ecc71; color: #0a0a0a; }
-        #ideas-btn:hover { background: #27ae60; color: #fff; }
+        .word-row { display: flex; align-items: center; gap: var(--near); }
+        .word-input { min-width: 0; background: #0a0a0a; border: 1px solid #222; padding: 10px 12px; color: #2ecc71; font-family: Georgia, serif; font-size: 1rem; border-radius: 4px; outline: none; width: 100%; }
+        .word-input:focus { border-color: #2ecc71; }
+        .word-row:has(.hold-box:checked) .word-input { border-color: #1e8449; }
+        .hold-box { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='4 1 16 22'%3E%3Crect x='4' y='11' width='16' height='11' rx='2.5'/%3E%3Cpath d='M8 11V6.5a4 4 0 0 1 7.7-1.5' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E"); appearance: none; -webkit-appearance: none; flex: none; position: relative; width: var(--lock); aspect-ratio: 16 / 22; border-radius: 2px; color: #777; cursor: pointer; }
+        .hold-box::before { content: ""; position: absolute; inset: 0; background: currentColor; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
+        .hold-box::after { content: ""; position: absolute; inset: -12px calc(var(--near) * -1); } /* easier to tap */
+        .hold-box:hover { color: #bbb; }
+        .hold-box:checked { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='4 1 16 22'%3E%3Crect x='4' y='11' width='16' height='11' rx='2.5'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E"); color: #2ecc71; }
+        .hold-box:focus-visible { outline: 2px solid #2ecc71; outline-offset: 3px; }
+        .hold-box:disabled { color: #333; cursor: default; }
+        .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        .actions button { height: 52px; padding: 0 8px; border: 1px solid #333; font-size: 1.05rem; white-space: nowrap; }
+        #words-btn { background: transparent; color: #999; font-weight: 500; }
+        #words-btn:hover:not(:disabled) { color: #ddd; border-color: #555; }
+        #brainstorm-btn { background: #1a1a1a; color: #777; font-weight: 700; transition: background 0.3s, color 0.3s, box-shadow 0.3s; }
+        #brainstorm-btn:disabled { opacity: 1; }
+        #brainstorm-btn.lit { background: #2ecc71; border-color: #2ecc71; color: #0a0a0a; box-shadow: 0 0 18px rgba(46, 204, 113, 0.25); }
+        #brainstorm-btn.lit:disabled { opacity: 0.6; }
+        #brainstorm-btn.lit:hover:not(:disabled) { background: #4be38c; }
         .entry { margin-bottom: 48px; }
         .new-entry { animation: fadeIn 0.8s ease-out; }
         .entry-title { color: #eee; font-size: 1.1rem; margin-bottom: 14px; border-bottom: 1px solid #222; padding-bottom: 8px; font-weight: bold; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -39,7 +60,7 @@
         .dropped-note { font-family: system-ui, sans-serif; font-size: 0.75rem; color: #666; margin-top: 6px; }
         .raw-answer { color: #2ecc71; font-size: 1.05rem; text-align: justify; }
         .error-text { color: #2ecc71; font-size: 1.05rem; font-style: italic; }
-        @media (max-width: 520px) { .word-inputs { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 520px) { .word-inputs { grid-template: none / repeat(2, minmax(0, 1fr)); grid-auto-flow: row; } .actions button { font-size: 0.9rem; padding: 0 4px; } }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
         ::-webkit-scrollbar { width: 10px; }
         ::-webkit-scrollbar-track { background: #0a0a0a; }
@@ -53,22 +74,58 @@
 
     <article class="content">
         <div class="header">
-            <div class="app-title">Brainstorm</div>
-            <button id="brainstorm-btn">Brainstorm</button>
+            <h1 class="app-title">Brainstorm <span aria-hidden="true">🌩️</span></h1>
         </div>
 
-        <section id="word-stage" class="stage" style="display: none;">
-            <div class="stage-label">Step 1 · Edit any word or type your own 6</div>
+        <section class="stage">
+            <div class="stage-label">Type your own words or generate some · Lock the ones you love</div>
             <div class="word-inputs">
-                <div class="word-field"><label for="w0">Noun 1</label><input id="w0" type="text" spellcheck="false"></div>
-                <div class="word-field"><label for="w1">Noun 2</label><input id="w1" type="text" spellcheck="false"></div>
-                <div class="word-field"><label for="w2">Verb 1</label><input id="w2" type="text" spellcheck="false"></div>
-                <div class="word-field"><label for="w3">Verb 2</label><input id="w3" type="text" spellcheck="false"></div>
-                <div class="word-field"><label for="w4">Adjective 1</label><input id="w4" type="text" spellcheck="false"></div>
-                <div class="word-field"><label for="w5">Adjective 2</label><input id="w5" type="text" spellcheck="false"></div>
+                <div class="word-field">
+                    <label for="w0">Noun 1</label>
+                    <div class="word-row">
+                        <input id="w0" class="word-input" type="text" maxlength="40" autocomplete="off" spellcheck="false">
+                        <input id="h0" class="hold-box" type="checkbox" title="Lock this word" aria-label="Lock Noun 1">
+                    </div>
+                </div>
+                <div class="word-field">
+                    <label for="w1">Noun 2</label>
+                    <div class="word-row">
+                        <input id="w1" class="word-input" type="text" maxlength="40" autocomplete="off" spellcheck="false">
+                        <input id="h1" class="hold-box" type="checkbox" title="Lock this word" aria-label="Lock Noun 2">
+                    </div>
+                </div>
+                <div class="word-field">
+                    <label for="w2">Verb 1</label>
+                    <div class="word-row">
+                        <input id="w2" class="word-input" type="text" maxlength="40" autocomplete="off" spellcheck="false">
+                        <input id="h2" class="hold-box" type="checkbox" title="Lock this word" aria-label="Lock Verb 1">
+                    </div>
+                </div>
+                <div class="word-field">
+                    <label for="w3">Verb 2</label>
+                    <div class="word-row">
+                        <input id="w3" class="word-input" type="text" maxlength="40" autocomplete="off" spellcheck="false">
+                        <input id="h3" class="hold-box" type="checkbox" title="Lock this word" aria-label="Lock Verb 2">
+                    </div>
+                </div>
+                <div class="word-field">
+                    <label for="w4">Adjective 1</label>
+                    <div class="word-row">
+                        <input id="w4" class="word-input" type="text" maxlength="40" autocomplete="off" spellcheck="false">
+                        <input id="h4" class="hold-box" type="checkbox" title="Lock this word" aria-label="Lock Adjective 1">
+                    </div>
+                </div>
+                <div class="word-field">
+                    <label for="w5">Adjective 2</label>
+                    <div class="word-row">
+                        <input id="w5" class="word-input" type="text" maxlength="40" autocomplete="off" spellcheck="false">
+                        <input id="h5" class="hold-box" type="checkbox" title="Lock this word" aria-label="Lock Adjective 2">
+                    </div>
+                </div>
             </div>
             <div class="actions">
-                <button id="ideas-btn">6 Ideas</button>
+                <button id="words-btn">Generate Words</button>
+                <button id="brainstorm-btn">Brainstorm</button>
             </div>
         </section>
 
@@ -269,18 +326,19 @@
 
         const dealt = loadDealt();
 
-        function dealTwo(kind) {
+        function dealOne(kind, avoid) {
             const bank = WORD_BANK[kind];
-            let used = new Set(Array.isArray(dealt[kind]) ? dealt[kind] : []);
-            let pile = bank.filter(word => !used.has(word));
-            if (pile.length < 2) {
-                used = new Set();
-                pile = [...bank];
+            let used = Array.isArray(dealt[kind]) ? dealt[kind] : [];
+            const usedSet = new Set(used);
+            let pile = bank.filter(word => !usedSet.has(word) && !avoid.includes(word));
+            if (!pile.length) {
+                used = [];
+                pile = bank.filter(word => !avoid.includes(word));
             }
 
-            const hand = [0, 1].map(() => pile.splice(Math.floor(Math.random() * pile.length), 1)[0]);
-            dealt[kind] = [...used, ...hand];
-            return hand;
+            const word = pile[Math.floor(Math.random() * pile.length)];
+            dealt[kind] = [...used, word];
+            return word;
         }
 
         function saveDealt() {
@@ -303,9 +361,10 @@
         };
 
         const brainstormBtn = document.getElementById('brainstorm-btn');
-        const ideasBtn = document.getElementById('ideas-btn');
-        const stageEl = document.getElementById('word-stage');
+        const wordsBtn = document.getElementById('words-btn');
+        const KINDS = ["nouns", "nouns", "verbs", "verbs", "adjectives", "adjectives"];
         const inputs = [0, 1, 2, 3, 4, 5].map(i => document.getElementById(`w${i}`));
+        const holds = [0, 1, 2, 3, 4, 5].map(i => document.getElementById(`h${i}`));
         const listEl = document.getElementById('archive-list');
         const badgeEl = document.getElementById('progress-badge');
 
@@ -315,20 +374,22 @@
             return String(text ?? "").replace(/[&<>"']/g, ch => HTML_CODES[ch]);
         }
 
-        function getWords() {
-            return inputs.map(el => el.value.trim()).filter(Boolean);
-        }
-
-        function syncIdeasButton() {
-            const hasWords = stageEl.style.display !== "none" && getWords().length === 6;
-            ideasBtn.style.display = hasWords ? "inline-block" : "none";
+        // An empty box can't be held, and there's nothing to generate when all six are.
+        function syncControls() {
+            inputs.forEach((el, i) => {
+                holds[i].disabled = !el.value.trim();
+                if (holds[i].disabled) holds[i].checked = false;
+            });
+            wordsBtn.disabled = state.loading || holds.every(box => box.checked);
+            const allFull = inputs.every(el => el.value.trim());
+            brainstormBtn.classList.toggle('lit', allFull); // lights up once all six boxes are full
+            brainstormBtn.disabled = state.loading || !allFull;
         }
 
         function setLoading(isLoading) {
             state.loading = isLoading;
-            brainstormBtn.disabled = isLoading;
-            ideasBtn.disabled = isLoading;
-            ideasBtn.innerText = isLoading ? "Thinking..." : "6 Ideas";
+            brainstormBtn.innerText = isLoading ? "Thinking..." : "Brainstorm";
+            syncControls();
         }
 
         async function callWorker(payload) {
@@ -371,23 +432,23 @@
             }).join('');
         }
 
-        function dealSixWords() {
+        // Replaces every word that isn't held.
+        function generateWords() {
             if (state.loading) return;
-            const six = [...dealTwo("nouns"), ...dealTwo("verbs"), ...dealTwo("adjectives")];
+            const onScreen = inputs.map(el => el.value.trim().toLowerCase()).filter(Boolean);
+            inputs.forEach((el, i) => {
+                if (holds[i].checked) return;
+                el.value = dealOne(KINDS[i], onScreen);
+                onScreen.push(el.value);
+            });
             saveDealt();
-            inputs.forEach((el, i) => { el.value = six[i]; });
-            stageEl.style.display = "block";
-            syncIdeasButton();
+            syncControls();
         }
 
         async function generateIdeas() {
             if (state.loading) return;
             const words = inputs.map(el => el.value.trim());
-            if (words.some(w => !w)) {
-                state.history.unshift({ error: "Fill all 6 word boxes first (or hit Brainstorm)." });
-                renderHistory();
-                return;
-            }
+            if (words.some(w => !w)) return;
 
             setLoading(true);
             try {
@@ -417,9 +478,14 @@
             }
         }
 
-        brainstormBtn.addEventListener('click', dealSixWords);
-        ideasBtn.addEventListener('click', generateIdeas);
-        inputs.forEach(el => el.addEventListener('input', syncIdeasButton));
+        wordsBtn.addEventListener('click', generateWords);
+        brainstormBtn.addEventListener('click', generateIdeas);
+        holds.forEach(box => box.addEventListener('change', syncControls));
+        inputs.forEach((el, i) => el.addEventListener('input', () => {
+            holds[i].checked = true; // a word you typed is yours, so it's held until you unlock it
+            syncControls();
+        }));
+        syncControls();
 
         window.addEventListener('scroll', () => {
             const docHeight = document.documentElement.scrollHeight - window.innerHeight;
