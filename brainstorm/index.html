@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brainstorm</title>
+    <link rel="icon" type="image/png" href="https://piapandora.com/box/misc/green-icon.png">
+    <script src="https://piapandora.com/box/vault.js"></script>
+    <script src="https://piapandora.com/box/style.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Georgia, serif; background: #0a0a0a; color: #ccc; line-height: 1.8; min-height: 100vh; }
+        .badge { position: fixed; bottom: 24px; right: 24px; background: #111; border: 1px solid #222; padding: 8px 14px; border-radius: 20px; font-family: system-ui, sans-serif; font-size: 0.85rem; font-weight: 600; color: #2ecc71; z-index: 100; }
+        .badge.complete { background: #1e8449; color: #fff; }
+        .content { max-width: 640px; margin: 0 auto; padding: 40px 24px; }
+        .header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 24px; }
+        .app-title { color: #eee; font-size: 1.4rem; font-weight: bold; }
+        button { background: #1e8449; color: white; border: none; padding: 12px 22px; cursor: pointer; font-family: system-ui, sans-serif; font-weight: 600; border-radius: 4px; font-size: 0.95rem; transition: background 0.2s; }
+        button:hover { background: #2ecc71; color: #0a0a0a; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        .stage { background: #111; border: 1px solid #222; border-radius: 6px; padding: 20px; margin-bottom: 40px; }
+        .stage-label { font-family: system-ui, sans-serif; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: #777; margin-bottom: 14px; }
+        .word-inputs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+        .word-field { display: flex; flex-direction: column; gap: 5px; }
+        .word-field label { font-family: system-ui, sans-serif; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: #666; }
+        .word-field input { background: #0a0a0a; border: 1px solid #222; padding: 10px 12px; color: #2ecc71; font-family: Georgia, serif; font-size: 1rem; border-radius: 4px; outline: none; width: 100%; }
+        .word-field input:focus { border-color: #2ecc71; }
+        .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+        #ideas-btn { display: none; background: #2ecc71; color: #0a0a0a; }
+        #ideas-btn:hover { background: #27ae60; color: #fff; }
+        .entry { margin-bottom: 48px; }
+        .new-entry { animation: fadeIn 0.8s ease-out; }
+        .entry-title { color: #eee; font-size: 1.1rem; margin-bottom: 14px; border-bottom: 1px solid #222; padding-bottom: 8px; font-weight: bold; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+        .chip { background: #111; border: 1px solid #222; color: #2ecc71; padding: 2px 10px; border-radius: 20px; font-family: system-ui, sans-serif; font-size: 0.85rem; font-weight: 600; }
+        .variation-list { list-style: none; display: flex; flex-direction: column; gap: 14px; }
+        .variation-item { background: #111; border: 1px solid #1a1a1a; border-left: 3px solid #1e8449; padding: 14px 18px; border-radius: 4px; }
+        .variation-num { font-family: system-ui, sans-serif; font-size: 0.75rem; color: #666; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+        .variation-text { color: #2ecc71; font-size: 1.05rem; }
+        .dropped-note { font-family: system-ui, sans-serif; font-size: 0.75rem; color: #666; margin-top: 6px; }
+        .raw-answer { color: #2ecc71; font-size: 1.05rem; text-align: justify; }
+        .error-text { color: #2ecc71; font-size: 1.05rem; font-style: italic; }
+        @media (max-width: 520px) { .word-inputs { grid-template-columns: repeat(2, 1fr); } }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        ::-webkit-scrollbar { width: 10px; }
+        ::-webkit-scrollbar-track { background: #0a0a0a; }
+        ::-webkit-scrollbar-thumb { background: #1e8449; border-radius: 5px; }
+        ::-webkit-scrollbar-thumb:hover { background: #2ecc71; }
+    </style>
+</head>
+<body>
+
+    <div id="progress-badge" class="badge">0% read</div>
+
+    <article class="content">
+        <div class="header">
+            <div class="app-title">Brainstorm</div>
+            <button id="brainstorm-btn">Brainstorm</button>
+        </div>
+
+        <section id="word-stage" class="stage" style="display: none;">
+            <div class="stage-label">Step 1 · Edit any word or type your own 6</div>
+            <div class="word-inputs">
+                <div class="word-field"><label for="w0">Noun 1</label><input id="w0" type="text" spellcheck="false"></div>
+                <div class="word-field"><label for="w1">Noun 2</label><input id="w1" type="text" spellcheck="false"></div>
+                <div class="word-field"><label for="w2">Verb 1</label><input id="w2" type="text" spellcheck="false"></div>
+                <div class="word-field"><label for="w3">Verb 2</label><input id="w3" type="text" spellcheck="false"></div>
+                <div class="word-field"><label for="w4">Adjective 1</label><input id="w4" type="text" spellcheck="false"></div>
+                <div class="word-field"><label for="w5">Adjective 2</label><input id="w5" type="text" spellcheck="false"></div>
+            </div>
+            <div class="actions">
+                <button id="ideas-btn">10 Ideas</button>
+            </div>
+        </section>
+
+        <div id="archive-list"></div>
+    </article>
+
+    <script>
+        // ── Word bank: 1000 nouns, 500 verbs, 500 adjectives ──
+        // Add or remove words freely, separated by spaces.
+        const toList = text => text.trim().split(/\s+/);
+        const WORD_BANK = {
+            verbs: toList(`
+                run sprint jog jump hop skip leap climb crawl fall trip stumble
+                slip slide roll spin twirl twist wiggle wobble shake shiver tremble bounce
+                dance waltz march stomp stroll wander tiptoe sneak creep limp swagger chase
+                catch throw toss fling hurl kick punch poke tickle hug cuddle kiss
+                pinch scratch rub pat squeeze squash squish smash break crack shatter bend
+                fold crumple crease tear rip cut chop slice peel grate mix stir
+                whisk knead pour spill splash sprinkle drip leak soak rinse wash scrub
+                sweep wipe polish vacuum tidy declutter dry melt thaw freeze boil simmer
+                fry roast bake burn toast grill chew bite lick swallow gobble nibble
+                munch devour sip slurp gulp guzzle burp hiccup sneeze cough yawn snore
+                sleep oversleep doze dream wake stretch whisper shout yell scream shriek sing
+                hum whistle mumble mutter stutter giggle laugh chuckle cackle snort cry sob
+                weep sniffle sigh groan moan grunt growl howl bark meow purr hiss
+                roar squeak quack grin smirk wink blink squint stare glare gaze peek
+                hide search misplace steal borrow lend swap sell buy haggle trade donate
+                share hoard collect measure build demolish dig plant harvest grow bloom wilt
+                pick carry haul drag push pull tug yank shove hoist drop juggle
+                balance dangle swing sway float sink swim dive paddle surf sail fly
+                soar hover glide swoop land crash collide explode pop fizz bubble glow
+                sparkle shine glitter flicker flash fade vanish dissolve paint draw doodle scribble
+                sketch write type erase highlight underline read memorize knit sew stitch crochet
+                weave glue tape staple tie knot untangle wrap unwrap pack unpack open
+                close slam lock unlock knock ring call text email scroll swipe click
+                reboot unplug print photograph film delete unfollow queue hurry rush linger loiter
+                procrastinate dawdle relax lounge meditate explore travel hitchhike commute drive reverse swerve
+                honk speed brake chaperone escape flee rescue haunt scare startle trick prank
+                tease flirt date propose marry elope divorce brag exaggerate lie bluff cheat
+                confess promise swear forget remember guess wonder invent tinker repair hammer drill
+                bury decorate gossip complain nag whine argue bicker quarrel negotiate persuade convince
+                bribe forgive apologize thank celebrate applaud clap cheer boo mingle host cancel
+                postpone reschedule interrupt eavesdrop overhear spy snoop investigate interview vote protest boycott
+                smell sniff inhale exhale blow puff sweat blush itch heal bandage shave
+                trim braid comb dye undress zip unzip iron accessorize strut admire flatter
+                embarrass imitate impersonate pretend improvise rehearse perform audition strum gamble compete race
+                tackle dribble dodge duck defend ambush tame groom saddle hatch nest burrow
+                hibernate migrate slither gallop trot pounce peck gnaw sting swarm graze waddle
+                flap cram graduate quit resign retire multitask overthink daydream worry panic freak
+                sulk pout mope grumble rejoice wish pray rebel ignore avoid recognize wave
+                nod shrug bow salute kneel squat crouch lean flop collapse recline recycle
+                compost litter dump discard rummage scavenge salvage smuggle decipher translate spell pronounce
+                mispronounce autograph tattoo inflate deflate stuff empty overflow clog flush unclog spray
+                squirt smear smudge stain rust rot sprout ferment
+            `),
+            adjectives: toList(`
+                smelly funny silly goofy grumpy sleepy hungry thirsty dizzy clumsy lazy cranky
+                cheeky nosy bossy greedy sneaky shy brave fearless scared terrified nervous anxious
+                lonely jealous proud smug happy cheerful gloomy sad heartbroken angry furious bored
+                curious stubborn polite rude noisy quiet loud silent talkative chatty moody hangry
+                sulky dramatic theatrical romantic flirty charming awkward embarrassed innocent suspicious paranoid confused
+                clueless forgetful absentminded distracted focused exhausted drowsy restless jumpy hyper energetic excited
+                giddy ecstatic hopeful impatient patient calm relaxed carefree careless careful reckless cautious
+                picky fussy spoiled bratty childish mature wise foolish clever brainy smart nerdy
+                geeky witty sarcastic honest generous stingy selfish friendly kind gentle tender caring
+                grateful ungrateful humble arrogant vain confident insecure popular famous mysterious secretive tiny
+                little big huge gigantic enormous massive tall short long wide narrow skinny
+                chubby plump slim muscular round square flat pointy sharp dull thick thin
+                heavy light lightweight hollow crooked bent wobbly shaky bumpy lumpy wrinkly smooth
+                rough fuzzy fluffy hairy bald bearded furry feathery scaly silky velvety woolly
+                leathery rubbery plastic wooden metallic soft hard squishy squeaky crunchy crispy chewy
+                flaky crumbly sticky slimy gooey greasy oily slippery soggy damp wet dusty
+                dirty muddy filthy grimy clean spotless shiny glossy rusty foggy misty sunny
+                rainy snowy windy breezy stormy cloudy frozen icy frosty chilly cold lukewarm
+                warm toasty hot scorching steamy humid spicy salty sweet sugary sour bitter
+                tangy bland fresh stale rotten moldy juicy ripe unripe raw burnt undercooked
+                overcooked smoky cheesy buttery creamy nutty fruity minty garlicky delicious disgusting homemade
+                frothy fizzy red crimson orange yellow green turquoise blue purple violet pink
+                beige gray golden silver bronze neon pastel striped spotted checkered plaid polka-dotted
+                colorful bright dark glowing sparkly glittery dazzling blinding transparent invisible faded old
+                newborn brand-new ancient antique vintage modern futuristic trendy fashionable outdated old-fashioned fancy
+                elegant classy glamorous tacky plain simple cheap expensive overpriced priceless broke rich
+                poor broken cracked chipped torn ripped patched tangled messy cluttered organized chaotic
+                full crowded packed deserted abandoned lost misplaced hidden buried haunted cursed enchanted
+                magical spooky creepy eerie scary weird strange bizarre odd peculiar fake counterfeit
+                real wild domesticated feral ferocious tough strong weak fragile delicate sturdy flimsy
+                bulletproof waterproof fireproof fast speedy slow sluggish sudden late overdue early punctual
+                endless lucky unlucky lopsided secondhand rented borrowed stolen forbidden electric wireless backwards
+                upside-down inside-out sideways underground underwater floating flying sleepwalking dancing singing barefoot overdressed
+                sweaty sunburned itchy ticklish sneezy allergic homesick seasick jetlagged caffeinated tipsy sober
+                adorable cute beautiful gorgeous handsome ugly scruffy shabby graceful sloppy musical poetic
+                artistic creative imaginative boring awesome amazing fantastic perfect flawless useless handy risky
+                foldable inflatable disposable mechanical digital handmade gift-wrapped frosted glazed deep-fried pickled stuffed
+                melted microwaved leftover half-eaten tropical arctic royal noble heroic villainous sinister wicked
+                mischievous playful whimsical dreamy sleepless nocturnal hypnotic nostalgic sentimental soothing cozy comfy
+                cramped spacious leaky drafty squeaky-clean overgrown thorny grassy sandy rocky steep deep
+                bottomless coastal awake asleep alive endangered immortal microscopic oversized miniature lifelike two-faced
+                left-handed double-sided nameless speechless breathless toothless spineless shameless
+            `),
+            nouns: toList(`
+                kitten puppy goat goose pigeon chicken rooster monkey gorilla frog toad snail
+                slug worm spider beetle ladybug butterfly moth bee wasp mosquito crab lobster
+                shrimp shark whale dolphin octopus jellyfish penguin seagull pelican flamingo peacock camel
+                donkey pony horse cow bull pig sheep lamb hamster squirrel chipmunk hedgehog
+                rabbit raccoon skunk beaver otter seal walrus fox wolf bear panda koala
+                kangaroo owl eagle crow parrot turtle lizard crocodile snake dragon dinosaur elephant
+                giraffe zebra lion tiger leopard hippo rhino llama moose reindeer bat rat
+                ferret sloth goldfish tadpole caterpillar cockroach ostrich turkey swan sparrow woodpecker piranha
+                ghost wizard pirate robot clown witch giant king queen prince princess baby
+                teenager grandma grandpa uncle aunt cousin twin neighbor roommate landlord barber baker
+                plumber farmer sailor cowboy ninja dentist doctor nurse surgeon butcher waiter waitress
+                bartender cashier janitor librarian teacher professor lawyer judge detective burglar thief soldier
+                firefighter lifeguard mechanic electrician carpenter gardener chef magician acrobat juggler dancer singer
+                drummer poet painter sculptor photographer actor athlete referee goalkeeper boxer wrestler jockey
+                astronaut scientist inventor engineer accountant banker salesman receptionist intern boss babysitter nanny
+                bride tourist passenger pilot mailman tailor florist shepherd fisherman miner vampire zombie
+                mermaid unicorn alien monster troll fairy superhero villain bully genius stranger hitchhiker
+                psychic beekeeper lumberjack knight viking mummy butter cheese pickle onion potato carrot
+                cabbage lettuce spinach broccoli cauliflower cucumber tomato eggplant zucchini celery radish beet
+                corn pea bean lentil banana lemon lime apple pear peach plum cherry
+                grape melon watermelon pineapple mango coconut strawberry blueberry raspberry avocado olive pumpkin
+                mushroom garlic ginger noodle spaghetti meatball lasagna pancake waffle donut cookie brownie
+                cupcake muffin croissant bagel pretzel cracker biscuit sandwich pizza burger hotdog taco
+                burrito dumpling sushi kebab sausage bacon ham steak omelet egg soup stew
+                salad gravy ketchup mayonnaise vinegar pepper cinnamon vanilla chocolate caramel marshmallow honey
+                jam jelly syrup popcorn peanut almond walnut pistachio candy lollipop licorice toffee
+                fudge pudding custard yogurt cream milkshake smoothie lemonade espresso coffee tea cocoa
+                soda juice champagne leftovers breakfast brunch buffet picnic barbecue dessert snack crumb
+                crust recipe appetite casserole oatmeal cereal baguette tortilla meringue sock shoe boot
+                sandal slipper sneaker hat beanie helmet crown wig glove mitten scarf sweater
+                hoodie jacket raincoat tuxedo pajamas bathrobe apron skirt dress jeans shorts underwear
+                swimsuit necktie belt suspenders button zipper pocket sleeve collar bracelet necklace earring
+                sunglasses umbrella purse backpack wallet suitcase briefcase costume mask cape uniform shoelace
+                perfume lipstick mascara blanket pillow mattress hammock couch armchair stool bench bookshelf
+                cupboard drawer wardrobe carpet doormat curtain lamp lightbulb flashlight candle chandelier mirror
+                clock hourglass radio television telephone toaster microwave fridge freezer oven dishwasher blender
+                kettle teapot teacup mug saucepan ladle spatula fork spoon chopsticks corkscrew napkin
+                tablecloth plate bowl jar bottle bucket broom mop sponge dustpan soap shampoo
+                toothbrush toothpaste towel bathtub shower toilet plunger faucet bathmat laundry dryer hanger
+                clothespin doorbell doorknob keyhole key padlock thermostat fireplace chimney radiator fan vase
+                cushion rug window roof attic basement kitchen bathroom bedroom hallway balcony porch
+                garage garden lawn fence gate mailbox elevator escalator staircase ladder tunnel bridge
+                castle palace barn stable cabin cottage igloo tent treehouse lighthouse skyscraper factory
+                warehouse hospital pharmacy school kindergarten classroom library museum theater cinema circus stadium
+                gym playground restaurant diner cafe bakery supermarket mall hotel hostel motel airport
+                harbor subway parking roundabout crosswalk sidewalk alley highway bank courtroom church laundromat
+                salon zoo aquarium farm greenhouse vineyard windmill scarecrow fountain statue lobby penthouse
+                nightclub karaoke bicycle tricycle scooter motorcycle car taxi ambulance limousine truck van
+                bus train tram bulldozer tractor crane forklift helicopter airplane rocket spaceship submarine
+                canoe kayak yacht sailboat raft ferry wagon sled skateboard surfboard snowboard wheelchair
+                stroller seatbelt windshield trunk tire engine horn traffic detour pothole nail screwdriver
+                wrench saw axe shovel rake wheelbarrow hose sprinkler rope chain magnet battery
+                needle thread ribbon scissors tweezers thermometer toolbox anchor compass binoculars telescope microscope
+                calculator stapler paperclip envelope stamp postcard sticker notebook diary calendar pencil eraser
+                crayon marker paintbrush chalkboard whiteboard ruler clipboard folder printer keyboard laptop charger
+                headphones microphone speaker camera password screenshot voicemail spreadsheet website notification marble puzzle
+                doll teddy dollhouse yo-yo balloon kite trampoline seesaw sandbox domino dice chessboard
+                joker trophy medal basketball football baseball volleyball bowling frisbee racket dumbbell treadmill
+                boomerang dartboard drum trumpet piano guitar violin cello flute harmonica accordion saxophone
+                banjo tambourine ukulele bagpipes bell gong orchestra choir lullaby melody moon sun
+                star comet planet galaxy cloud rainbow sunrise sunset thunder lightning tornado hurricane
+                avalanche earthquake flood blizzard snowman snowflake icicle puddle raindrop breeze fog volcano
+                island river waterfall lake pond ocean swamp desert oasis jungle forest beach
+                mountain hill valley canyon cliff cave rock pebble boulder sand mud dust
+                smoke campfire spark flame feather shadow seashell seaweed coral tree branch twig
+                leaf root stump acorn pinecone cactus rose tulip daisy sunflower dandelion ivy
+                moss weed thorn seed beehive spiderweb footprint haystack meadow orchard mustache beard
+                elbow knee ankle toe thumb finger fingernail knuckle fist wrist shoulder neck
+                throat tongue tooth eyebrow eyelash nostril ear forehead chin cheek dimple freckle
+                belly stomach hip spine bone brain heart lung muscle armpit ponytail dandruff
+                blister bruise pimple wrinkle goosebumps hangover headache wedding birthday honeymoon anniversary graduation
+                parade festival carnival concert party sleepover reunion vacation holiday weekend midnight noon
+                morning homework exam deadline meeting paycheck promotion invoice receipt coupon discount refund
+                mortgage insurance passport ticket souvenir luggage appointment reservation invitation rumor secret surprise
+                joke riddle nickname excuse apology argument compliment crush heartbreak nightmare nap alarm
+                mystery clue alibi treasure map jackpot lottery bargain auction newspaper headline magazine
+                comic novel dictionary encyclopedia bookmark cliffhanger soundtrack selfie podcast commercial fireworks confetti
+                piñata cake present jukebox lawnmower snowplow parachute fossil diamond pearl gold coin
+                piggybank safe vault crystal potion wand broomstick cauldron jewel throne sword shield
+                arrow catapult periscope megaphone siren billboard scoreboard spotlight puppet mannequin hairdryer razor
+                tissue diaper pacifier crib highchair rattle lunchbox thermos cooler mousetrap flyswatter birdcage
+                leash kennel horseshoe lasso haircut manicure sauna jacuzzi massage sunburn sunscreen flipflop
+                snorkel lifeboat iceberg lagoon pier dock sandcastle postbox velcro bubblewrap cardboard wallpaper
+                brick junkyard dumpster landfill
+            `),
+        };
+
+        // ── The deck: a dealt word doesn't return until its pile runs out ──
+        const DECK_KEY = "brainstorm-deck";
+
+        function loadDealt() {
+            try {
+                return JSON.parse(localStorage.getItem(DECK_KEY)) || {};
+            } catch {
+                return {};
+            }
+        }
+
+        const dealt = loadDealt();
+
+        function dealTwo(kind) {
+            const bank = WORD_BANK[kind];
+            let used = new Set(Array.isArray(dealt[kind]) ? dealt[kind] : []);
+            let pile = bank.filter(word => !used.has(word));
+            if (pile.length < 2) {
+                used = new Set();
+                pile = [...bank];
+            }
+
+            const hand = [0, 1].map(() => pile.splice(Math.floor(Math.random() * pile.length), 1)[0]);
+            dealt[kind] = [...used, ...hand];
+            return hand;
+        }
+
+        function saveDealt() {
+            try {
+                localStorage.setItem(DECK_KEY, JSON.stringify(dealt));
+            } catch {
+                // Storage is off or full: the deck still works until the page closes.
+            }
+        }
+
+        const WORKER_URL = "https://brainstorm.beyazkus.workers.dev";
+        const numbersmap = "190,136,236,143,33,118,126,91,123,97,26,66,125,225,161,246,76,243,217,61,61,252,57,36,28,172,90,25,82,66,205,4,173,190,163,214,139,93,167,15,162,237,233,51,179,255,192,210,213";
+
+        const state = {
+            history: [],
+            loading: false,
+            hands: typeof Vault !== "undefined" && typeof pass !== "undefined"
+                ? Vault.reconstruct(numbersmap, pass)
+                : ""
+        };
+
+        const brainstormBtn = document.getElementById('brainstorm-btn');
+        const ideasBtn = document.getElementById('ideas-btn');
+        const stageEl = document.getElementById('word-stage');
+        const inputs = [0, 1, 2, 3, 4, 5].map(i => document.getElementById(`w${i}`));
+        const listEl = document.getElementById('archive-list');
+        const badgeEl = document.getElementById('progress-badge');
+
+        // Makes any text safe to place inside the page's HTML.
+        const HTML_CODES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+        function esc(text) {
+            return String(text ?? "").replace(/[&<>"']/g, ch => HTML_CODES[ch]);
+        }
+
+        function getWords() {
+            return inputs.map(el => el.value.trim()).filter(Boolean);
+        }
+
+        function syncIdeasButton() {
+            const hasWords = stageEl.style.display !== "none" && getWords().length === 6;
+            ideasBtn.style.display = hasWords ? "inline-block" : "none";
+        }
+
+        function setLoading(isLoading) {
+            state.loading = isLoading;
+            brainstormBtn.disabled = isLoading;
+            ideasBtn.disabled = isLoading;
+            ideasBtn.innerText = isLoading ? "Thinking..." : "10 Ideas";
+        }
+
+        async function callWorker(payload) {
+            const headers = { "Content-Type": "application/json" };
+            if (state.hands) headers["X-Vat-Dis-Hands"] = state.hands;
+
+            const res = await fetch(WORKER_URL, {
+                method: "POST",
+                headers,
+                body: JSON.stringify(payload)
+            });
+            return res.json();
+        }
+
+        function renderHistory() {
+            listEl.innerHTML = state.history.map((entry, index) => {
+                const anim = index === 0 ? 'new-entry' : '';
+                if (entry.error) {
+                    return `<div class="entry ${anim}"><p class="error-text">${esc(entry.error)}</p></div>`;
+                }
+
+                const chips = (entry.words || []).map(w => `<span class="chip">${esc(w)}</span>`).join('');
+                const variations = entry.variations || [];
+                const body = variations.length
+                    ? `<ul class="variation-list">${variations.map((v, i) => `
+                        <li class="variation-item">
+                            <div class="variation-num">Variation ${i + 1}</div>
+                            <div class="variation-text">${esc(v.idea || v)}</div>
+                            ${v.omitted ? `<div class="dropped-note">Left out: ${esc(v.omitted)}</div>` : ''}
+                        </li>
+                    `).join('')}</ul>`
+                    : `<p class="raw-answer">${esc(entry.answer || "No variations returned.")}</p>`;
+
+                return `
+                    <div class="entry ${anim}">
+                        <div class="entry-title">${chips}</div>
+                        ${body}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function dealSixWords() {
+            if (state.loading) return;
+            const six = [...dealTwo("nouns"), ...dealTwo("verbs"), ...dealTwo("adjectives")];
+            saveDealt();
+            inputs.forEach((el, i) => { el.value = six[i]; });
+            stageEl.style.display = "block";
+            syncIdeasButton();
+        }
+
+        async function generateTenIdeas() {
+            if (state.loading) return;
+            const words = inputs.map(el => el.value.trim());
+            if (words.some(w => !w)) {
+                state.history.unshift({ error: "Fill all 6 word boxes first (or hit Brainstorm)." });
+                renderHistory();
+                return;
+            }
+
+            setLoading(true);
+            try {
+                const parsed = await callWorker({
+                    mode: "brainstorm",
+                    words,
+                    seed: Math.random().toString(36).slice(2, 8)
+                });
+
+                if (parsed.error) {
+                    state.history.unshift({ error: parsed.error });
+                    renderHistory();
+                    return;
+                }
+
+                state.history.unshift({
+                    words: parsed.words || words,
+                    variations: Array.isArray(parsed.variations) ? parsed.variations.slice(0, 10) : [],
+                    answer: parsed.answer || ""
+                });
+                renderHistory();
+            } catch (err) {
+                state.history.unshift({ error: "The archive is silent..." });
+                renderHistory();
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        brainstormBtn.addEventListener('click', dealSixWords);
+        ideasBtn.addEventListener('click', generateTenIdeas);
+        inputs.forEach(el => el.addEventListener('input', syncIdeasButton));
+
+        window.addEventListener('scroll', () => {
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const progress = docHeight > 0 ? Math.round((window.scrollY / docHeight) * 100) : 0;
+            badgeEl.innerText = progress >= 100 ? "✓ Complete" : `${progress}% read`;
+            badgeEl.classList.toggle('complete', progress >= 100);
+        });
+    </script>
+</body>
+</html>
