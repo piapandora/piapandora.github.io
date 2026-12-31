@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pia's Pen Tool</title>
+<link rel="icon" type="image/png" href="https://www.piapandora.com/tickletrio/misc/icons8-feather-55.png">
+<meta name="claude:search" content="A small studio for tracing photos and drawing sharp-cornered shapes on a 2 by 3 page, vertical or horizontal. Put a photo underneath, place points with a pen that snaps to nearby nodes, fill shapes from a 64-color palette, then save a color PNG, a black and white coloring page, or an SVG, and open them again later. Raspberry workspace with a white tool tray. Also: photo tracing app, polygon drawing tool, coloring page maker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@600;700;800&display=swap">
+<style>
+/* Sister of Sticker Coloring: same lettering, cards and yellow, with the blue and the red swapped into raspberry and cobalt */
+:root{color-scheme:light dark;--bg:light-dark(#b8336a,#35122a);--card:light-dark(#fff,#4a1d3a);--soft:light-dark(#fbe7ef,#632b4f);--ink:light-dark(#2d1024,#fff0f6);--mute:light-dark(#7a4a65,#e6b9cf);--sun:#ffcb3d;--act:#2a4fc0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;touch-action:manipulation;overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:700 15px/1.35 Nunito,system-ui,sans-serif;overflow:hidden;display:grid;height:100dvh;gap:12px;padding:12px;grid:"tray head head" auto "tray stage outs" minmax(0,1fr)/264px minmax(0,1fr) 184px;-webkit-user-select:none;user-select:none}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;padding:0;border-radius:12px}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#head{grid-area:head;display:flex;align-items:center;gap:8px;color:#fff}
+#head h1{font:800 27px/1 "Baloo 2",Nunito,sans-serif;margin:4px auto 0 4px;white-space:nowrap}
+.b{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 13px;border-radius:14px;background:#ffffff24;color:#fff;white-space:nowrap}
+.b:hover:not(:disabled){background:#ffffff3d}
+.seg{display:flex;background:#ffffff24;border-radius:14px}.seg .b{background:none}
+.seg [aria-pressed=true],#full[aria-pressed=true]{background:#fff!important;color:#2d1024}
+</style>
+<header id="head">
+ <h1>Pia's Pen Tool</h1>
+ <button class="b" id="new" title="Start a clean page"><svg viewBox="0 0 24 24"><path d="M14 3H6v18h12V7zM12 11v6M9 14h6"/></svg><span>New</span></button>
+ <button class="b" id="open" title="Open a PNG or SVG you saved from here"><svg viewBox="0 0 24 24"><path d="M3 19V5h6l2 3h10v11z"/></svg><span>Open</span></button>
+ <button class="b" id="undo" aria-label="Undo" title="Undo (Ctrl Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+ <button class="b" id="redo" aria-label="Redo" title="Redo (Ctrl Y)"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+ <div class="seg" role="group" aria-label="Page direction"><button class="b" data-o="p" aria-label="Vertical page" title="Vertical, 2000 × 3000"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="1.5"/></svg></button><button class="b" data-o="l" aria-label="Horizontal page" title="Horizontal, 3000 × 2000"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="1.5"/></svg></button></div>
+ <button class="b" id="keys" title="Keyboard shortcuts" aria-label="Keyboard shortcuts"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.1M10 10h.1M14 10h.1M18 10h.1M8 14h8"/></svg></button>
+ <button class="b" id="full" aria-pressed="false" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+ <claude-share style="--claude-color:#fff;--claude-background:#ffffff24;--claude-radius:14px;--claude-height:44px"></claude-share>
+ <input type="file" id="file" accept=".svg,.png,image/svg+xml,image/png" hidden><input type="file" id="pfile" accept="image/*" hidden>
+</header>
+
+<style>
+#tray{grid-area:tray;background:var(--card);border-radius:22px;padding:12px;overflow-y:auto;scrollbar-width:thin;display:flex;flex-direction:column}
+#tray>*{flex:none}
+#tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#tools button{display:grid;justify-items:center;align-content:center;gap:2px;aspect-ratio:1;background:var(--soft);font-size:15px;border-radius:14px}
+#tools button{position:relative}#tools kbd{position:absolute;right:8px;top:5px;font:inherit;font-size:13px;opacity:.65}@media(pointer:coarse){#tools kbd{display:none}}
+#tools svg{width:29px;height:29px}
+#tools button:hover{box-shadow:inset 0 0 0 2px var(--mute)}
+#tools [aria-pressed=true]{background:var(--sun);color:#2d1024}
+#hint{margin:7px 4px 0;min-height:2.7em;font-size:14px;color:var(--mute)}
+#tray section{border-top:2px solid var(--soft);margin-top:clamp(5px,calc(4vh - 21.5px),14px);padding-top:clamp(5px,calc(4vh - 21.5px),14px)}
+.sw{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;margin-top:6px}
+.sw button{aspect-ratio:1;border-radius:7px;box-shadow:inset 0 0 0 1px #00000026}
+.sw [aria-pressed=true]{outline:3px solid var(--act);outline-offset:1px;box-shadow:inset 0 0 0 2px #fff;z-index:1}
+.none{display:block;width:26px;height:22px;border-radius:6px;box-shadow:inset 0 0 0 1px #0003;background:linear-gradient(to top right,#fff 44%,#e0392b 44% 56%,#fff 56%)}
+.wide{width:100%;min-height:42px;background:var(--soft);display:flex;align-items:center;justify-content:center;gap:8px;padding:0 8px}
+.wide:hover{box-shadow:inset 0 0 0 2px var(--mute)}
+.who{display:grid;grid-template-columns:1fr 1fr 44px;background:var(--soft);border-radius:12px;margin-bottom:6px}.who button{height:36px;display:grid;place-items:center}.who [aria-pressed=true]{background:var(--act);color:#fff}.who #pick[aria-pressed=true]{background:var(--sun);color:#2d1024}
+#nofill,#grad{min-height:36px}#nofill[aria-pressed=true]{outline:3px solid var(--act)}#grad[aria-pressed=true]{background:var(--act);color:#fff}
+#grad i{width:22px;height:22px;border-radius:6px;background:linear-gradient(#fcd97c,#f9c22b,#c99205)}.two.pair{grid-template-columns:1fr 1fr 38px}.two.pair .wide{padding:0 4px;gap:6px;min-height:36px;white-space:nowrap}#gdir:disabled{box-shadow:none}.sw.g button{background-image:var(--g)!important}
+#p-add{min-height:48px;background:var(--act);color:#fff}#p-add:hover{background:#1f3c98;box-shadow:none}
+.two{display:grid;grid-template-columns:1fr 1fr 44px;gap:6px}#p-show[aria-pressed=true],#p-fit[aria-pressed=true]{background:var(--act);color:#fff}
+.line{display:flex;align-items:center;gap:8px;margin:0 4px}.line output{width:40px;text-align:right;font-variant-numeric:tabular-nums}#t-row.off{opacity:.5}.line span{width:74px;flex:none;white-space:nowrap}
+input[type=range]{flex:1;accent-color:var(--act);height:clamp(28px,calc(8vh - 25px),42px);margin:0}
+
+
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;margin:0 4px;cursor:pointer}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--act);margin:0}
+
+</style>
+<aside id="tray" aria-label="Tools and style">
+ <div id="tools" role="group" aria-label="Tools">
+  <button data-tool="select" title="Select (S)"><svg viewBox="0 0 24 24"><path d="M5 3l14 9-7 1.500L9 20z"/></svg>Select<kbd>S</kbd></button>
+  <button data-tool="pen" title="Pen (P)"><svg viewBox="0 0 24 24"><path d="M4 20l3-10 7-3 3 3-3 7zM14 7l3-4 4 4-4 3M4 20l7-7"/></svg>Pen<kbd>P</kbd></button>
+  <button data-tool="node" title="Nodes (N)"><svg viewBox="0 0 24 24"><path d="M6 17L12 7l7 9"/><path fill="currentColor" d="M4 15h4v4H4zM10 4h4v4h-4zM17 14h4v4h-4z"/></svg>Nodes<kbd>N</kbd></button>
+ </div>
+ <p id="hint"></p>
+ <section>
+  <button id="p-add" class="wide"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.500" cy="9.500" r="1.700"/><path d="M4 18l5-5 3 3 4-5 5 6"/></svg>Add photo reference</button>
+  <div id="p-on" hidden>
+   <div class="two"><button id="p-show" class="wide" aria-pressed="true"></button><button id="p-fit" class="wide" title="Move the photo or change its size">Adjust</button><button id="p-del" class="wide" title="Take the photo away" aria-label="Remove photo"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>
+   <label class="line" title="How strongly the photo shows, on screen and in the saved color picture"><span>Photo</span><input id="p-op" type="range" min="0" max="100" step="5"><output id="p-opv"></output></label>
+   <label class="line" id="t-row" title="How solid your colors look over the photo while you trace. Only on screen; saved pictures always have solid colors"><span>My colors</span><input id="opa" type="range" min="0" max="100" step="5"><output id="opav"></output></label>
+  </div></section>
+ <section><div class="who" role="group" aria-label="What to color"><button data-page="0">Shapes</button><button data-page="1">Page</button><button id="pick" title="Copy the color of a shape (D)" aria-label="Copy the color of a shape"><svg viewBox="0 0 24 24"><path d="M4 20l1-4 8-8 3 3-8 8zM12 7l5 5M14 9l3-4 2 2-3 4"/></svg></button></div><div class="two pair"><button id="nofill" class="wide" data-c="none" title="Outline only"><i class="none"></i>No color</button><button id="grad" class="wide" title="Lighter at the top, darker at the bottom"><i></i>Gradient</button><button id="gdir" class="wide"><svg viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></svg></button></div><div class="sw" id="sw-fill"></div>
+ </section>
+ <section><label class="line" title="Round off the corners. The nodes stay where they are, so you can always go back"><span>Corners</span><input id="round" type="range" min="0" max="100" step="5"><output id="roundv"></output></label>
+  <label class="chk" id="nb" hidden title="Only on screen, never in saved pictures"><input id="squares" type="checkbox">Notebook grid</label></section>
+</aside>
+
+<style>
+#stage{grid-area:stage;position:relative;overflow:hidden;border-radius:14px}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;outline:0}
+#outside{fill:var(--bg);opacity:.8;pointer-events:none}
+#paper{filter:drop-shadow(0 10px 22px #0005)}
+.float{position:absolute;display:flex;background:var(--card);border-radius:16px;padding:4px;box-shadow:0 6px 24px #0005;z-index:3}
+#bar button{display:grid;justify-items:center;align-content:center;gap:1px;min-width:52px;height:50px;font-size:13px;padding:0 5px}
+.float button:hover{background:var(--soft)}#bar .x{color:light-dark(#c62a1d,#ffaaa0)}
+#draftbar{bottom:0;right:56px}#draftbar button{min-height:44px;padding:0 12px}
+.go,.float .go:hover{background:var(--sun);color:#2d1024}
+#zoomer{position:absolute;left:0;bottom:0;display:flex;align-items:center;color:#fff}
+#zoomer .b{padding:0 14px;background:none}
+#magnet{position:absolute;right:0;bottom:0;width:48px;height:44px;border-radius:14px;display:grid;place-items:center;background:#2d1024c4;color:#fff;z-index:2}#magnet svg{width:22px;height:22px}#magnet[aria-pressed=true]{background:var(--sun);color:#2d1024}#zoom{width:46px;text-align:center;font-variant-numeric:tabular-nums}
+#zoomer{background:#2d1024c4;border-radius:14px;z-index:2}
+#toast{pointer-events:none;position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#2d1024;color:#fff;padding:10px 16px;border-radius:14px;width:max-content;max-width:92%;text-align:center;z-index:4;box-shadow:0 4px 18px #0005}
+</style>
+<main id="stage">
+ <svg id="cv" aria-label="Your page" role="application" tabindex="-1">
+  <defs><pattern id="grid" patternUnits="userSpaceOnUse"><path fill="none" stroke="#d489ad" stroke-opacity=".6"/></pattern></defs>
+  <g id="world"><rect id="paper" fill="#fff"/><image id="photo" preserveAspectRatio="none"/><rect id="gridrect" fill="url(#grid)"/><g id="art" stroke-miterlimit="20"></g><path id="outside" fill-rule="evenodd"/></g><g id="over"></g>
+ </svg>
+ <div id="zoomer"><button class="b" id="z-out" aria-label="Zoom out">−</button><span id="zoom"></span><button class="b" id="z-in" aria-label="Zoom in">+</button><button class="b" id="fit" title="Fit the page (F)">Fit</button></div>
+ <button id="magnet" title="Snap to nearby nodes (M)" aria-label="Snap to nearby nodes"><svg viewBox="0 0 24 24"><path d="M5 3v9a7 7 0 0 0 14 0V3h-5v9a2 2 0 0 1-4 0V3zM5 8h5M14 8h5"/></svg></button>
+ <div id="bar" class="float" role="toolbar" aria-label="Chosen shape" hidden></div>
+ <div id="draftbar" class="float" hidden><button id="d-back">Undo point</button><button id="d-cancel">Cancel</button><button id="d-done">Leave open</button><button id="d-close" class="go">Close shape</button></div>
+ <div id="toast" role="status" hidden></div>
+</main>
+
+<style>
+#outs{grid-area:outs;display:flex;flex-direction:column;gap:12px;overflow:auto}
+#outs>div{background:var(--card);border-radius:20px;padding:10px;display:grid;gap:9px;border:3px solid transparent}
+#outs>div.on{border-color:var(--sun)}
+#outs .v{display:grid;gap:6px;justify-items:center}
+#outs canvas{max-width:100%;max-height:clamp(56px,calc((100dvh - 440px)/2),24vh);border-radius:5px;box-shadow:0 0 0 1px #2d102426;background:#fff}
+#outs .s{background:var(--act);color:#fff;min-height:46px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:7px}
+#outs .s:hover{background:#1f3c98}
+#outs .s2{background:var(--soft);min-height:42px}
+dialog{border:0;border-radius:20px;background:var(--card);color:var(--ink);max-width:min(92vw,520px);padding:20px}dialog::backdrop{background:#2d1024a6}
+dialog h2{font:800 24px/1 "Baloo 2",Nunito,sans-serif;margin:0 0 14px}
+dialog img{-webkit-user-select:auto;user-select:auto;-webkit-touch-callout:default;max-width:100%;max-height:52vh;display:block;margin:10px auto;border:1px solid #ccc}
+dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}dialog .b{background:var(--act)}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:0}dt{font-weight:800}dd{margin:0}
+@media(max-width:1180px){#head span{display:none}body{grid-template-columns:236px minmax(0,1fr) 164px}}
+@media(max-width:900px){body{grid:"tray head" auto "tray stage" minmax(0,1fr) "tray outs" auto/206px minmax(0,1fr);gap:9px;padding:9px}
+ #tray{padding:10px}#tools button{font-size:14px}.two{grid-template-columns:1fr 1fr 34px;gap:4px}.two .wide{padding:0 2px;font-size:14px;white-space:nowrap}.two.pair{grid-template-columns:1fr 1fr 32px}.two.pair .wide{font-size:13px;padding:0 2px}.two.pair .wide>i{display:none}#head{gap:5px}#head h1{font-size:18px}.b{padding:0 10px}
+ #outs{flex-direction:row}#outs>div{flex:1;padding:6px;border-radius:16px;align-content:center}#outs>div:not(:last-child){grid-template-columns:auto 1fr;align-items:center}#outs canvas{max-height:50px;max-width:46px}#outs .v span{display:none}#outs .s{padding:0 6px;gap:4px;font-size:14px}#outs .s2{min-height:34px;font-size:13px}}
+@media(max-width:640px){body{grid:"head" auto "stage" minmax(0,1fr) "outs" auto "tray" 30dvh/minmax(0,1fr);gap:7px;padding:7px}
+ #head h1,#keys,claude-share{display:none}#head{justify-content:space-between}#head .b{padding:0 9px}#outs svg{display:none}#outs canvas{max-width:34px}#outs .s{min-height:44px;font-size:13px}
+ #bar{max-width:calc(100% - 8px);overflow-x:auto}#bar button{flex:none;min-width:41px;padding:0 3px;font-size:12px}#hint{min-height:0}#zoomer #zoom{display:none}#draftbar button{padding:0 7px;font-size:13px}}
+</style>
+<section id="outs" aria-label="Save your picture">
+ <div data-l="0"><button class="v" title="Show this one on the page"><canvas></canvas><span>In color</span></button><button class="s"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Save color</button></div>
+ <div data-l="1"><button class="v" title="Show this one on the page"><canvas></canvas><span>Coloring page</span></button><button class="s"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Save B&amp;W</button></div>
+ <div><button class="s2" id="svgsave">Save SVG</button></div>
+</section>
+<dialog id="dlg"><h2>Your picture is ready</h2><img alt="Your finished picture"><p></p><div class="row"><button class="b" id="shr">Save or share</button><button class="b" data-close>Close</button></div></dialog>
+<dialog id="keydlg"><h2>Shortcuts</h2><dl id="keylist"></dl><div class="row"><button class="b" data-close>Close</button></div></dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i),NS='http://www.w3.org/2000/svg',KEY='pias-pen-tool-v1',MARK='pias-pen-tool';
+const el=(n,a={},p)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);p?.append(e);return e};
+const r3=n=>Math.round(n*1000)/1000,clone=o=>JSON.parse(JSON.stringify(o)),clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
+const uid=()=>'s'+Math.random().toString(36).slice(2,9),all=(q,f)=>document.querySelectorAll(q).forEach(f);
+
+/* ==================== THINGS TO TUNE ====================
+   The page is SHORT x LONG pixels. SQUARE is the notebook square: 50 px prints as 5 mm on A4.
+   MAGNET is how near, in screen pixels, a point must be to jump onto another shape's node.
+   Every shape has the same outline: INK, WIDTH pixels thick. A shape filled with DARK turns solid black on the coloring page.
+   SHADE is how much lighter and darker a gradient gets at its top and bottom, in points of lightness out of 100.
+   NOTEBOOK: change false to true to bring back the notebook grid checkbox and its G key.
+   ROUND is how far from a corner, in page pixels, the curve starts when Corners is at 100%. It never passes the middle of a side.
+   TURN is the step, in degrees, when Shift is held while turning. PALETTE is Resurrect 64 by Kerrie Lake in the order of a pencil tin: one family a row, lospec.com/palette-list/resurrect-64 */
+const SHORT=2000,LONG=3000,SQUARE=50,MAGNET=13,INK='#000000',WIDTH=10,TURN=5,DARK='#2e222f',SHADE=10,ROUND=300,NOTEBOOK=false;
+const PALETTE=(`2e222f ffffff 9babb2 7f708a 694f62 625565 3e3546 313638
+  f9c22b fbb954 f79617 f57d4a fb6b1d ea4f36 e83b3b b33831
+  fdcbb0 fca790 f68181 ed8099 cf657f f04f78 c32454 ae2334
+  eaaded a884f3 905ea9 6b3e75 45293f 831c5d a24b6f 753c54
+  c7dcd0 8fd3ff 4d9be6 4d65b4 484a77 323353 0b5e65 0b8a8f
+  0eaf9b 30e1b9 8ff8e2 91db69 1ebc73 239063 165a4c 374e4a
+  fbff86 d5e04b cddf6c b2ba90 a2a947 92a984 547e64 676633
+  e6904e ab947a cd683d 966c6c 9e4539 7a3045 6e2727 4c3e24`).split(/\s+/).map(c=>'#'+c);
+const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+// a color made lighter (or darker, with a minus) while keeping its hue
+function shade(c,n){
+  const[r,g,b]=rgb(c).map(v=>v/255),M=Math.max(r,g,b),m=Math.min(r,g,b),d=M-m,l=(M+m)/2,S=d?d/(1-Math.abs(2*l-1)):0,h=!d?0:M===r?((g-b)/d+6)%6:M===g?(b-r)/d+2:(r-g)/d+4;
+  const L=clamp(l+n/100,0,1),a=S*Math.min(L,1-L),f=k=>{const t=(k+h*2)%12;return Math.round(255*(L-a*Math.max(-1,Math.min(t-3,9-t,1)))).toString(16).padStart(2,'0')};
+  return'#'+f(0)+f(8)+f(4);
+}
+const stops=c=>[[0,shade(c,SHADE)],[.5,c],[1,shade(c,-SHADE)]];
+// which side is light: 0 top, 1 right, 2 bottom, 3 left. Each is x1 y1 x2 y2 across the shape
+const DIRS=[[0,0,0,1],[1,0,0,0],[0,1,0,0],[0,0,1,0]],SIDES=['top','right','bottom','left'],CSSTO=['bottom','left','top','right'];
+const gradSVG=(c,d)=>`<linearGradient id="pia-${c.slice(1)}-${d}" x1="${DIRS[d][0]}" y1="${DIRS[d][1]}" x2="${DIRS[d][2]}" y2="${DIRS[d][3]}">${stops(c).map(([o,k])=>`<stop offset="${o}" stop-color="${k}"/>`).join('')}</linearGradient>`;
+const paintOf=s=>s.grad&&s.fill!=='none'?`url(#pia-${s.fill.slice(1)}-${s.dir||0})`:s.fill;
+// the palette color that looks most like c
+function nearest(c){if(PALETTE.includes(c))return c;const a=rgb(c);let best=null,bd=1/0;for(const q of PALETTE){const b=rgb(q),m=(a[0]+b[0])/2,d=(2+m/256)*(a[0]-b[0])**2+4*(a[1]-b[1])**2+(2+(255-m)/256)*(a[2]-b[2])**2;if(d<bd){bd=d;best=q}}return best}
+
+/* A shape holds one or more straight-line paths; more than one makes holes in opened files. */
+const poly=(fill,...n)=>({id:uid(),rule:'nonzero',fill:fill==='none'?fill:nearest(fill),paths:[{closed:true,pts:n.reduce((a,v,i)=>(i%2?a.at(-1).push(v*50):a.push([v*50]),a),[])}]});
+const ray=(x,y,R,r,n)=>Array.from({length:n*2},(_,i)=>{const a=i*Math.PI/n-Math.PI/2,d=i%2?r:R;return[Math.round(x+Math.cos(a)*d),Math.round(y+Math.sin(a)*d)]}).flat();
+const sample=()=>({w:SHORT,h:LONG,name:'',photo:null,bg:null,shapes:[
+ poly('#f8c630',...ray(31,9,7,4,8)),
+ poly('#69b0db',-2,54,7,30,13,42,20,26,42,54),poly('#5c9440',-2,50,10,47,26,50,42,46,42,62,-2,62),
+ poly('#d5342b',27,55,35,53,38,46,36,37,32,43,29,46),poly('#ffffff',38,46,36,37,32,43,35,45),
+ poly('#e8842a',14,38,26,38,31,57,9,57),poly('#ffffff',16,40,24,40,22,49,20,53,18,49),
+ poly('#d5342b',10,17,18,24,10,29),poly('#d5342b',30,17,22,24,30,29),
+ poly(DARK,11,20,15,24,11,27),poly(DARK,29,20,25,24,29,27),
+ poly('#e8842a',10,27,17,23,23,23,30,27,32,32,24,34,20,43,16,34,8,32),
+ poly('#ffffff',8,32,16,34,20,43),poly('#ffffff',32,32,24,34,20,43),
+ poly('#f6cfae',20,25,23,34,20,43,17,34),
+ poly(DARK,13,30,17,31,15,32),poly(DARK,27,30,23,31,25,32),poly(DARK,18,39,22,39,20,43)]});
+
+/* ---------- state ---------- */
+const tint=c=>/^#[0-9a-f]{6}$/i.test(c)?nearest(c.toLowerCase()):'none';
+function norm(d,g){ // whatever comes out of a file or storage is checked before use
+  const num=(n,x)=>Number.isFinite(n)?n:x;
+  const o={w:Math.max(1e-3,num(d.w,SHORT)),h:Math.max(1e-3,num(d.h,LONG)),name:String(d.name||'').slice(0,80),photo:null,bg:d.bg&&tint(d.bg.fill)!=='none'?{fill:tint(d.bg.fill),grad:!!d.bg.grad,dir:[1,2,3].includes(d.bg.dir)?d.bg.dir:0}:null,shapes:d.shapes.map(s=>({id:uid(),rule:s.rule==='evenodd'?'evenodd':'nonzero',fill:tint(s.fill),grad:!!s.grad,dir:[1,2,3].includes(s.dir)?s.dir:0,round:clamp(num(s.round,0),0,100),
+    paths:s.paths.map(p=>({closed:!!p.closed,pts:p.pts.map(q=>[num(q[0],0),num(q[1],0)])})).filter(p=>p.pts.length>1)})).filter(s=>s.paths.length)};
+  const f=d.photo;if(f&&/^[a-z0-9]{1,20}$/.test(f.id)&&[f.x,f.y,f.w,f.h].every(Number.isFinite)&&f.w>0&&f.h>0)o.photo={id:f.id,x:f.x,y:f.y,w:f.w,h:f.h,op:clamp(num(f.op,1),0,1),r:num(f.r,0)%360,show:f.show!==false};
+  return place(o,g);
+}
+// anything drawn on another size of page is resized and centered on ours; g is the grid it was drawn on, if known
+function place(d,g){
+  const wide=d.w>d.h,W=wide?LONG:SHORT,H=wide?SHORT:LONG;
+  if(d.w===W&&d.h===H)return d;
+  const fits=Math.min(W/d.w,H/d.h),s=g&&50/g<=fits?50/g:fits*.9,near=v=>g?Math.round(v/50)*50:v,x=near((W-d.w*s)/2),y=near((H-d.h*s)/2);
+  for(const q of d.shapes)for(const p of q.paths)p.pts=p.pts.map(v=>[r3(v[0]*s+x),r3(v[1]*s+y)]);
+  d.w=W;d.h=H;return d;
+}
+let doc=sample(),style={fill:'#f9c22b',grad:false,dir:0,round:0},magnetOn=true,squares=false,opa=35; // opa: how solid the colors look over a photo, on screen, in percent
+
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s){doc=norm(s.doc,s.v>1?0:+s.grid);magnetOn=s.magnetOn!==false;squares=!!s.squares;opa=typeof s.opa==='number'?clamp(s.opa,0,100):typeof s.thru==='number'?100-clamp(s.thru,0,100):35;if(s.v>1)style={fill:tint(s.style.fill),grad:!!s.style.grad,dir:[1,2,3].includes(s.style.dir)?s.style.dir:0,round:clamp(+s.style.round||0,0,100)}}}catch{}
+let tool='select',page=false,back='select',tip=null,sel=new Set(),nodes=new Set(),draft=null,cur=null,view={x:0,y:0,z:1,fit:true},drag=null,space=false,shift=false,marq=null,bw=0;
+let hist=[JSON.stringify(doc)],at=0;
+
+const shape=id=>doc.shapes.find(s=>s.id===id),picked=()=>doc.shapes.filter(s=>sel.has(s.id));
+const editing=()=>tool==='node'&&sel.size===1?shape([...sel][0]):null;
+const allPts=s=>s.paths.flatMap(p=>p.pts);
+const bbox=ss=>{let a=[1/0,1/0,-1/0,-1/0];for(const s of ss)for(const[x,y]of allPts(s))a=[Math.min(a[0],x),Math.min(a[1],y),Math.max(a[2],x),Math.max(a[3],y)];return a};
+
+let warned=false;
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify({v:9,doc,style,magnetOn,squares,opa}))}
+  catch{if(!warned){warned=true;toast('This browser can\u2019t keep your page for next time. Save a PNG to hold on to it.')}}
+}
+function commit(){
+  const j=JSON.stringify(doc);
+  if(j!==hist[at]){hist=hist.slice(0,at+1);hist.push(j);if(hist.length>200)hist.shift();at=hist.length-1}
+  save();draw();thumbs();
+}
+function step(n){
+  if(tool==='pick')pickMode(false);
+  if(draft){if(n<0)popPoint();return}
+  if(!hist[at+n])return;
+  const old=doc;at+=n;doc=JSON.parse(hist[at]);
+  sel=new Set([...sel].filter(shape));nodes.clear();
+  if(old.w!==doc.w)fit();
+  save();draw();thumbs();
+}
+const revert=()=>{doc=JSON.parse(hist[at])};
+
+/* ---------- drawing the screen ---------- */
+// a path as SVG text; cut rounds each corner by starting a curve that far before it, at most halfway along the side
+function trace(p,cut,f=r3){
+  const P=p.pts,n=P.length,at=q=>f(q[0])+' '+f(q[1]);
+  if(!cut||n<3)return'M'+P.map(at).join('L')+(p.closed?'Z':'');
+  let d='';
+  for(let i=0;i<n;i++){const q=P[i];if(!p.closed&&(i===0||i===n-1)){d+=(i?'L':'M')+at(q);continue}
+    const L=Math.min(dist(q,P[(i+n-1)%n]),dist(q,P[(i+1)%n]))/2,c=Math.min(cut,L),go=b=>{const m=dist(q,b);return m?[q[0]+(b[0]-q[0])*c/m,q[1]+(b[1]-q[1])*c/m]:q};
+    d+=(d?'L':'M')+at(go(P[(i+n-1)%n]))+'Q'+at(q)+' '+at(go(P[(i+1)%n]))}
+  return d+(p.closed?'Z':'');
+}
+const cutOf=s=>(s.round||0)/100*ROUND,dOf=s=>s.paths.map(p=>trace(p,cutOf(s))).join(''),nodesOf=s=>s.paths.map(p=>trace(p,0)).join('');
+// the box around a shape as drawn, which is a little smaller than its nodes when the corners are round
+function drawnBox(s){
+  if(!s.round)return bbox([s]);const v=[],re=/([MLQ])([^MLQZ]+)/g,d=dOf(s);let m,c=[0,0];
+  while(m=re.exec(d)){const a=m[2].trim().split(/\s+/).map(Number);if(m[1]==='Q')for(let k=1;k<=16;k++){const t=k/16,u=1-t;v.push([0,1].map(i=>u*u*c[i]+2*u*t*a[i]+t*t*a[i+2]))}else v.push(a);c=a.slice(-2)}
+  return bbox([{paths:[{pts:v}]}]);
+}
+// how a shape looks in color, or on the coloring page
+const look=(s,b)=>!b||s.fill==='none'?s.fill:s.fill===DARK?INK:'#ffffff';
+const photoOn=()=>doc.photo?.show&&!bw&&!!PH.get(doc.photo.id);
+const toS=([x,y])=>[x*view.z+view.x,y*view.z+view.y],toW=([x,y])=>[(x-view.x)/view.z,(y-view.y)/view.z];
+let queued=0;
+const draw=()=>{queued||=requestAnimationFrame(()=>{queued=0;paint()})};
+const HINT={pick:'Click a shape to copy its color and gradient.',select:'Click a shape to choose it. Double-click to edit its nodes.',pen:'Click to place points, or click a line\u2019s end to carry on.',photo:'Drag the photo, a corner to resize it, or the yellow dot to turn.',node:'Click a shape to edit its nodes.'};
+
+function paint(){
+  const z=view.z;
+  $('world').setAttribute('transform',`translate(${view.x} ${view.y}) scale(${z})`);
+  for(const i of['paper','gridrect']){$(i).setAttribute('width',doc.w);$(i).setAttribute('height',doc.h)}
+  $('paper').setAttribute('fill',doc.bg&&!bw?paintOf(doc.bg):'#fff');
+  let g=SQUARE;while(g*z<4)g*=2;
+  const pat=$('grid');pat.setAttribute('width',g);pat.setAttribute('height',g);
+  pat.firstChild.setAttribute('d',`M${g} 0H0V${g}`);pat.firstChild.setAttribute('stroke-width',(g*z<8?.8:1.2)/z);
+  $('gridrect').style.display=NOTEBOOK&&squares?'':'none';
+  const f=doc.photo,on=photoOn(),im=$('photo');im.style.display=on?'':'none';
+  if(on){for(const[k,v]of[['x',f.x],['y',f.y],['width',f.w],['height',f.h],['opacity',f.op],['transform',`rotate(${f.r||0} ${f.x+f.w/2} ${f.y+f.h/2})`]])im.setAttribute(k,v);const u=PH.get(f.id).url;if(im.getAttribute('href')!==u)im.setAttribute('href',u)}
+  const art=$('art');art.replaceChildren();art.setAttribute('fill-opacity',on?opa/100:1);
+  for(const s of doc.shapes){
+    if(draft&&cont?.id===s.id)continue; // its points are in the draft for now
+    const d=dOf(s);
+    el('path',{d,'data-id':s.id,fill:bw?look(s,1):paintOf(s),'fill-rule':s.rule,stroke:INK,'stroke-width':WIDTH},art);
+    el('path',{d,'data-id':s.id,fill:'none',stroke:'transparent','stroke-width':Math.max(WIDTH,12/z)},art);
+  }
+  $('outside').setAttribute('d',`M-99999-99999H99999V99999H-99999ZM0 0H${doc.w}V${doc.h}H0Z`);
+  over();panel();
+}
+const BL='#2a4fc0';
+function line(d,extra={}){const o=$('over');el('path',{d,fill:'none',stroke:'#fff','stroke-width':4,'stroke-opacity':.85,...extra},o);el('path',{d,fill:'none',stroke:BL,'stroke-width':1.8,...extra},o)}
+const sD=(p,cut=0)=>trace({closed:p.closed,pts:p.pts.map(toS)},cut*view.z);
+const square=(p,r,on)=>{const[x,y]=toS(p);el('rect',{x:x-r,y:y-r,width:2*r,height:2*r,fill:on?BL:'#fff',stroke:on?'#fff':BL,'stroke-width':2},$('over'))};
+const segs=p=>p.pts.map((a,i)=>[a,p.pts[(i+1)%p.pts.length],i]).slice(0,p.closed?undefined:-1);
+const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2],dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+// the frame around the chosen shapes, on screen; small shapes get a roomier one so the handles never cover them
+const photoCorners=q=>{const a=(q.r||0)*Math.PI/180,C=Math.cos(a),S=Math.sin(a),c=[q.x+q.w/2,q.y+q.h/2];return[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>[c[0]+i*q.w/2*C-j*q.h/2*S,c[1]+i*q.w/2*S+j*q.h/2*C])};
+function frame(){
+  if(tool==='photo'&&photoOn()){
+    const w=photoCorners(doc.photo),c=w.map(toS),b=box(),xs=c.map(q=>q[0]),ys=c.map(q=>q[1]),m=mid(c[0],c[2]),top=[0,1,2,3].map(i=>mid(c[i],c[(i+1)%4])).sort((p,q)=>p[1]-q[1])[0],L=dist(top,m)||1,u=[(top[0]-m[0])/L,(top[1]-m[1])/L],go=(p,k)=>[p[0]+u[0]*k,p[1]+u[1]*k],
+      inn=p=>p[0]>14&&p[1]>14&&p[0]<b.width-14&&p[1]<b.height-14,from=[34,...Array.from({length:Math.max(1,Math.floor((L-70)/10))},(_,i)=>-34-i*10)].map(k=>[top,go(top,k)]).find(v=>inn(v[1]))||[top,go(m,60)]; // on whichever side is uppermost: outside the photo, or as near inside it as can be seen
+    return{x:Math.min(...xs),y:Math.min(...ys),X:Math.max(...xs),Y:Math.max(...ys),c,t:from[1],path:'M'+c.join('L')+`ZM${from[0]}L${from[1]}`};
+  }
+  if(tool!=='select'||!sel.size)return null;
+  const b=bbox(picked()),[x,y]=toS(b),[X,Y]=toS([b[2],b[3]]),o=Math.max(11,(64-Math.min(X-x,Y-y))/2);
+  const f={x:x-o,y:y-o,X:X+o,Y:Y+o};const H=box().height;f.t=[(f.x+f.X)/2,f.y>=44?f.y-32:f.Y+32<H-86?f.Y+32:Math.max(f.y,6)+34]; // above, else below, else just inside the top
+  f.c=[[f.x,f.y,2,3],[f.X,f.y,0,3],[f.x,f.Y,2,1],[f.X,f.Y,0,1]]; // each corner, and which corner of the box stays put
+  return f;
+}
+function over(){
+  const o=$('over'),ed=editing(),f=!drag&&!marq&&frame();o.replaceChildren();
+  for(const s of picked()){line(s.paths.map(p=>sD(p,cutOf(s))).join(''));if(ed&&s.round)el('path',{d:s.paths.map(p=>sD(p)).join(''),fill:'none',stroke:BL,'stroke-width':1,'stroke-dasharray':'4 4'},o)}
+  if(f){
+    line(f.path||`M${f.x} ${f.y}H${f.X}V${f.Y}H${f.x}Z`+(f.t?`M${f.t[0]} ${f.t[1]>f.Y?f.Y:f.y}V${f.t[1]}`:''));
+    for(const[x,y]of f.c)el('circle',{cx:x,cy:y,r:7,fill:'#fff',stroke:BL,'stroke-width':3},o);
+    if(f.t)el('circle',{cx:f.t[0],cy:f.t[1],r:9,fill:'#ffcb3d',stroke:BL,'stroke-width':3},o);
+  }
+  if(/turn$/.test(drag?.kind)&&drag.moved){const[x,y]=toS(drag.c);el('rect',{x:x-32,y:y-16,width:64,height:32,rx:10,fill:'#2d1024'},o);el('text',{x,y:y+6,fill:'#fff','text-anchor':'middle','font-size':17,'font-weight':800},o).textContent=Math.round(drag.deg)+'°'}
+  if(ed)ed.paths.forEach((p,pi)=>{
+    for(const[a,b]of segs(p))if(dist(toS(a),toS(b))>34){const[x,y]=toS(mid(a,b)),d=`M${x-5} ${y}h10M${x} ${y-5}v10`;el('path',{d,stroke:'#fff','stroke-width':5},o);el('path',{d,stroke:BL,'stroke-width':2.2},o)}
+    p.pts.forEach((q,i)=>square(q,5.5,nodes.has(pi+':'+i)));
+  });
+  if(draft){
+    const can=canClose();
+    line(sD({pts:cur&&!can?[...draft,cur]:draft,closed:can}));
+    draft.forEach((q,i)=>square(q,i?4:can?9:6,i===0));
+  }
+  if(tool==='pen'&&cur&&!canClose())square(cur,3.5,true);
+  if(ring){const[x,y]=toS(ring);el('circle',{cx:x,cy:y,r:11,fill:'none',stroke:'#fff','stroke-width':6},o);el('circle',{cx:x,cy:y,r:11,fill:'none',stroke:green?'#1a8f5a':'#e8842a','stroke-width':3.500},o);if(green)el('path',{d:`M${x-5} ${y}h10M${x} ${y-5}v10`,stroke:'#1a8f5a','stroke-width':3},o)}
+  if(tip){const[[x,y],c]=tip,Y=y<70?y+48:y-48;el('circle',{cx:x,cy:Y,r:27,fill:'#fff'},o);el('circle',{cx:x,cy:Y,r:23,fill:c&&c.fill!=='none'?paintOf(c):'#fff',stroke:'#2d1024','stroke-width':2,'stroke-dasharray':c?'none':'4 4'},o)}
+  if(marq){const[a,b]=marq;el('rect',{x:Math.min(a[0],b[0]),y:Math.min(a[1],b[1]),width:Math.abs(a[0]-b[0]),height:Math.abs(a[1]-b[1]),fill:BL,'fill-opacity':.14,stroke:BL,'stroke-width':1.5},o)}
+}
+const press=(q,f)=>all(q,b=>b.setAttribute('aria-pressed',!!f(b)));
+function panel(){
+  const n=sel.size,s=picked()[0]||style,ed=editing(),ph=doc.photo;
+  const k=page?doc.bg||{fill:'none'}:s.paths&&plain(s)?style:s;press('.who [data-page]',b=>(b.dataset.page==='1')===page);$('nofill').lastChild.textContent=page?'White':'No color';
+  press('#sw-fill button,#nofill',b=>b.dataset.c===k.fill);$('grad').setAttribute('aria-pressed',!!k.grad);$('grad').disabled=page&&!doc.bg;$('sw-fill').classList.toggle('g',!!k.grad);$('sw-fill').style.setProperty('--to',CSSTO[k.dir||0]);
+  const gd=$('gdir');gd.disabled=!k.grad;gd.title=gd.ariaLabel=`Light comes from the ${SIDES[k.dir||0]}. Press to turn it clockwise`;gd.firstChild.style.transform=`rotate(${90*(k.dir||0)+180}deg)`; // the arrow points the way the light travels
+  if(document.activeElement!==$('round'))$('round').value=s.round||0;$('roundv').textContent=(s.round||0)+'%';
+  $('p-add').hidden=!!ph;$('p-on').hidden=!ph;
+  if(ph){$('p-show').textContent=ph.show?'Showing':'Hidden';$('p-show').title=ph.show?'Hide the photo. It will be left out of the saved picture':'Show the photo. It will be part of the saved color picture';$('p-show').setAttribute('aria-pressed',ph.show);$('p-fit').setAttribute('aria-pressed',tool==='photo');$('p-fit').disabled=!ph.show;$('p-op').disabled=!ph.show;if(document.activeElement!==$('p-op'))$('p-op').value=ph.op*100;$('p-opv').textContent=Math.round(ph.op*100)+'%'}
+  $('pick').setAttribute('aria-pressed',tool==='pick');const see=!!ph?.show&&!bw;$('t-row').classList.toggle('off',!see);$('opa').disabled=!see;if(document.activeElement!==$('opa'))$('opa').value=opa;$('opav').textContent=opa+'%';
+  $('undo').disabled=draft?false:at===0;$('redo').disabled=!!draft||at===hist.length-1;
+  press('[data-tool]',b=>b.dataset.tool===tool);press('[data-o]',b=>(b.dataset.o==='l')===doc.w>doc.h);
+  $('zoom').textContent=Math.round(view.z*100)+'%';$('magnet').setAttribute('aria-pressed',magnetOn);$('squares').checked=squares;
+  $('draftbar').hidden=!draft;$('d-done').disabled=!draft||draft.length<2;$('d-close').disabled=!draft||draft.length<3;
+  $('hint').textContent=tool==='pick'?HINT.pick:draft?(draft.length>2?'Click the first point to close, or press Enter to leave it open.':'Keep clicking. Hold Shift for 45° lines.')
+    :green&&tool==='pen'?'Click to carry on. Hold Shift to start a new line here.':ed?'Drag a node to move it, or click a + to add one.':tool==='select'&&n?'Drag a corner to resize, or the yellow dot to turn.':HINT[tool];
+  $('cv').style.cursor=space||drag?.kind==='pan'?'grab':tool==='pen'||tool==='pick'?'crosshair':'default';
+  // the floating bar sits under the chosen shape, or above it, or at the foot of the stage
+  const m=$('bar'),f=frame(),mode=ed?'node':f?tool==='photo'?'photo':picked().some(canShut)?'open':'shape':'';m.hidden=!mode||!!drag||!!marq;if(m.hidden)return;
+  if(m.dataset.mode!==mode){m.dataset.mode=mode;m.innerHTML=({node:NODEBAR,photo:PHOTOBAR,shape:BAR,open:[CLOSE,...BAR]}[mode]).map(([k,t,h,i])=>`<button data-k="${k}" title="${h}" class="${k==='del'||k==='delnode'?'x':k==='done'||k==='pdone'?'go':''}"><svg viewBox="0 0 24 24">${i}</svg>${t}</button>`).join('')}
+  if(mode==='shape'||mode==='open')m.querySelector('[data-k=round]').lastChild.textContent=picked().every(q=>q.round)?'Sharp':'Round';
+  if(mode==='photo'){const z=m.querySelector('[data-k=pzero]'),a=ph.r||0;z.disabled=!a;z.lastChild.textContent=a?`Reset ${a}°`:'At 0°'}
+  if(ed)m.querySelector('[data-k=delnode]').disabled=!nodes.size;
+  const b=box(),B=f?null:bbox(picked()),lo=f||{x:toS(B)[0],y:toS(B)[1]-12,X:toS([B[2],0])[0],Y:toS([0,B[3]])[1]+12,t:[0,0]},w=m.offsetWidth,h=m.offsetHeight,dn=Math.max(lo.Y,lo.t[1])+18,up=Math.min(lo.y,lo.t[1]||lo.y)-18-h;
+  Object.assign(m.style,{left:clamp((lo.x+lo.X)/2-w/2,4,Math.max(4,b.width-w-4))+'px',top:(dn+h<b.height-4?Math.max(4,dn):up>4?Math.min(up,b.height-h-6):b.height-h-6)+'px'});
+}
+// copying a color: the next click on a shape, or on a colored page, brings its color, gradient and light direction
+function pickMode(on){
+  if(on){if(bw)setView(0);if(tool!=='pick')back=tool==='photo'?'select':tool;tool='pick';cur=null;ring=null;green=false}
+  else{tip=null;if(tool==='pick')tool=back}
+  draw();
+}
+function sampleAt(e){
+  const s=shape(hitShape(e)),w=toW(at2(e)),k=s||(w[0]>=0&&w[1]>=0&&w[0]<=doc.w&&w[1]<=doc.h?doc.bg:null);
+  return k?{fill:k.fill,grad:!!k.grad,dir:k.dir||0}:null;
+}
+let tt;const toast=m=>{$('toast').textContent=m;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,Math.max(3200,m.length*70))};
+
+/* ---------- view ---------- */
+const box=()=>$('stage').getBoundingClientRect();
+function fit(){
+  const b=box();if(!b.width)return;
+  const top=8,bot=54,pad=8,z=clamp(Math.min((b.width-2*pad)/doc.w,(b.height-top-bot)/doc.h),.01,40);
+  view={z,x:(b.width-doc.w*z)/2,y:top+(b.height-top-bot-doc.h*z)/2,fit:true};draw();
+}
+function zoomAt(p,f){const w=toW(p),z=clamp(view.z*f,.02,40);view={z,x:p[0]-w[0]*z,y:p[1]-w[1]*z,fit:false};draw()}
+const zoomMid=f=>{const b=box();zoomAt([b.width/2,b.height/2],f)};
+const ro=new ResizeObserver(()=>view.fit?fit():draw());ro.observe($('stage'));
+
+/* ---------- pen ---------- */
+// the node of another shape that is close enough to jump onto; ring marks it on the page
+let ring=null;
+function near(w,skip){if(!magnetOn)return null;let best=null,bd=MAGNET/view.z;for(const s of doc.shapes)if(!skip?.has(s.id))for(const q of allPts(s)){if(draft&&cont?.id===s.id)break;const d=dist(q,w);if(d<bd){bd=d;best=q}}return best}
+const whole=p=>p.map(Math.round);
+function penPoint(w,lock){
+  const l=draft?.at(-1);ring=null;green=false;if(!l&&!lock){const e=openEnd();if(e){green=true;ring=e.pts.at(-1);return[...ring]}}if(!lock||!l){if(!canClose())ring=near(w);return ring?[...ring]:whole(w)}
+  const dx=w[0]-l[0],dy=w[1]-l[1],a=Math.round(Math.atan2(dy,dx)/(Math.PI/4))*Math.PI/4,ux=Math.round(Math.cos(a)),uy=Math.round(Math.sin(a));
+  const t=Math.round((dx*ux+dy*uy)/(ux*ux+uy*uy));return[l[0]+t*ux,l[1]+t*uy];
+}
+let cont=null,green=false; // cont: the open line being carried on; green: the pointer is on the end of one
+// the free end of an open line under the pointer, topmost first
+function openEnd(){
+  if(!curS)return null;
+  for(const s of[...doc.shapes].reverse()){const p=s.paths[0];if(s.paths.length>1||p.closed)continue;if(dist(toS(p.pts.at(-1)),curS)<13)return{id:s.id,pts:clone(p.pts)};if(dist(toS(p.pts[0]),curS)<13)return{id:s.id,pts:clone(p.pts).reverse()}}
+  return null;
+}
+const canShut=s=>s.paths.some(p=>!p.closed&&p.pts.length>2);
+function closeUp(){
+  if(draft)return draft.length>2?finish(true):toast('A closed shape needs at least three points.');
+  const a=picked().filter(canShut);if(!a.length)return;
+  for(const s of a){for(const p of s.paths)if(p.pts.length>2)p.closed=true;if(s.fill==='none'){s.fill=style.fill;s.grad=style.grad;s.dir=style.dir}}
+  if(bw)setView(0);commit();
+}
+let curS=null; // pointer on screen, for closing on the first point
+const canClose=()=>!!draft&&draft.length>2&&!!curS&&dist(toS(draft[0]),curS)<13;
+function addPoint(p,apart){
+  if(canClose())return finish(true);
+  if(!draft){const e=!apart&&openEnd(),like=picked()[0];if(like){style.round=like.round;if(!plain(like))Object.assign(style,{fill:like.fill,grad:!!like.grad,dir:like.dir||0})}sel.clear();nodes.clear();cont=e?{id:e.id}:null;draft=e?e.pts:[p];green=false;ring=null}
+  else{
+    if(draft.length>2&&dist(p,draft[0])<1e-6)return finish(true);
+    if(dist(p,draft.at(-1))>1e-6)draft.push(p);
+  }
+  draw();
+}
+function finish(closed){
+  if(!draft)return;
+  if(draft.length<2)return toast('Place at least two points first.');
+  const s={id:uid(),rule:'nonzero',fill:closed?style.fill:'none',grad:style.grad,dir:style.dir,round:style.round,paths:[{closed,pts:draft}]};
+  const old=cont&&shape(cont.id);let id=s.id;
+  if(old){old.paths=s.paths;id=old.id;if(closed&&old.fill==='none'){old.fill=style.fill;old.grad=style.grad;old.dir=style.dir}}else doc.shapes.push(s);
+  draft=null;cont=null;cur=null;ring=null;sel=new Set([id]);commit();
+}
+function popPoint(){draft.pop();if(!draft.length)draft=null;draw()}
+function setTool(t){
+  if(t!=='pen')draft=null;
+  if(tool==='pick')pickMode(false);
+  tool=t;nodes.clear();cur=null;ring=null;green=false;
+  if(t==='node'&&sel.size>1)sel=new Set([[...sel].at(-1)]);
+  draw();
+}
+
+/* ---------- moving, turning, resizing ---------- */
+const grab=()=>picked().map(s=>[s.id,clone(s.paths)]);
+const put=(from,f)=>{for(const[id,o]of from)shape(id).paths=o.map(q=>({...q,pts:q.pts.map(v=>f(v).map(r3))}))};
+function turn(from,b,deg){
+  const c=[(b[0]+b[2])/2,(b[1]+b[3])/2],q=((deg%360)+360)%360,sq=q%90===0,a=q*Math.PI/180,C=sq?Math.round(Math.cos(a)):Math.cos(a),S=sq?Math.round(Math.sin(a)):Math.sin(a);
+  put(from,([x,y])=>[c[0]+(x-c[0])*C-(y-c[1])*S,c[1]+(x-c[0])*S+(y-c[1])*C]);
+}
+function nudge(dx,dy){const n=editing();if(n){if(!nodes.size)return;for(const q of[...nodes].map(pt)){q[0]=r3(q[0]+dx);q[1]=r3(q[1]+dy)}}else put(grab(),([x,y])=>[x+dx,y+dy]);commit()}
+function flip(){const b=bbox(picked());put(grab(),([x,y])=>[b[0]+b[2]-x,y]);commit()}
+function rotatePage(o){
+  if((o==='l')===doc.w>doc.h)return;
+  if(draft)draft=null;
+  // the whole drawing keeps its size and moves together, so its parts stay in place
+  const W=doc.h,H=doc.w,x=(W-doc.w)/2,y=-x,g=50;
+  for(const s of doc.shapes)for(const p of s.paths)p.pts=p.pts.map(v=>[r3(v[0]+x),r3(v[1]+y)]);
+  if(doc.photo){doc.photo.x+=x;doc.photo.y+=y}
+  doc.w=W;doc.h=H;commit();fit();
+  if(doc.shapes.length){const b=bbox(doc.shapes);if(b[0]<-g||b[1]<-g||b[2]>W+g||b[3]>H+g)toast('Part of the drawing is past the edge. Press Ctrl A, then drag a corner to make it smaller.')}
+}
+
+/* ---------- pointer ---------- */
+const pts=new Map();let last={t:0,p:[0,0]},pinch=null;
+const at2=e=>{const b=box();return[e.clientX-b.left,e.clientY-b.top]};
+const hitShape=e=>{const t=document.elementFromPoint(e.clientX,e.clientY);return t?.dataset?.id&&$('art').contains(t)?t.dataset.id:null};
+function hitNode(p,r){
+  const s=editing();if(!s)return null;let best=null,bd=r;
+  s.paths.forEach((q,pi)=>q.pts.forEach((v,i)=>{const d=dist(toS(v),p);if(d<bd){bd=d;best={pi,i}}}));
+  if(best)return best;
+  s.paths.forEach((q,pi)=>{for(const[a,b,i]of segs(q))if(dist(toS(a),toS(b))>34){const d=dist(toS(mid(a,b)),p);if(d<bd){bd=d;best={pi,i,add:mid(a,b)}}}});
+  return best;
+}
+const pt=k=>{const[pi,i]=k.split(':');return editing().paths[pi].pts[i]};
+const cv=$('cv');
+
+cv.addEventListener('pointerdown',e=>{
+  if(document.activeElement!==document.body)document.activeElement?.blur();
+  const p=at2(e),touch=e.pointerType==='touch';
+  cv.setPointerCapture(e.pointerId);
+  if(touch)pts.set(e.pointerId,p);
+  if(pts.size===2){ // two fingers: zoom and pan
+    if(drag)revert();drag=null;marq=null;cur=null;
+    const[a,b]=[...pts.values()];pinch={d:dist(a,b),m:mid(a,b)};return draw();
+  }
+  if(pts.size>2)return;
+  if(e.button===1||(space&&e.button===0)){e.preventDefault();drag={kind:'pan',p,v:{...view}};return draw()}
+  if(e.button!==0)return;
+  const w=toW(p),dbl=e.timeStamp-last.t<350&&dist(p,last.p)<6;last={t:e.timeStamp,p};
+  if(tool==='pick'){drag={kind:'pick',p};tip=[p,sampleAt(e)];return draw()}
+  page=false;
+  if(tool==='pen'){curS=p;cur=penPoint(w,e.shiftKey);if(touch)drag={kind:'pen'};else addPoint(cur,e.shiftKey);return draw()}
+  if(tool==='node'){
+    const h=hitNode(p,touch?22:11);
+    if(h){
+      let k=h.pi+':'+h.i,was=false;
+      if(h.add){k=h.pi+':'+(h.i+1);editing().paths[h.pi].pts.splice(h.i+1,0,h.add.map(r3));nodes=new Set([k])}
+      else{was=nodes.has(k);if(!was){if(!e.shiftKey)nodes.clear();nodes.add(k)}}
+      drag={kind:'nodes',p,k,was,shift:e.shiftKey,from:[...nodes].map(n=>[n,[...pt(n)]]),base:[...pt(k)]};
+      return draw();
+    }
+    const id=hitShape(e);
+    if(id&&!sel.has(id)){sel=new Set([id]);nodes.clear();return draw()}
+    drag={kind:'marq',p,add:e.shiftKey?new Set(nodes):new Set()};return draw();
+  }
+  if(tool==='photo'){
+    const f=frame();if(!f)return;const q={...doc.photo},R=touch?28:18,C=photoCorners(q),k=f.c.findIndex(c=>dist(p,c)<R),m=mid(C[0],C[2]);
+    if(dist(p,f.t)<R)drag={kind:'pturn',p,q,c:m,deg:0,a:Math.atan2(w[1]-m[1],w[0]-m[0])};
+    else if(k>=0){const o=C[(k+2)%4];drag={kind:'psize',p,q,o,m,v:[w[0]-o[0],w[1]-o[1]]}}
+    else drag={kind:'pmove',p,q};
+    return draw();
+  }
+  const f=frame(),r=touch?24:14;
+  if(f&&!(dbl&&hitShape(e))){
+    const b=bbox(picked());
+    if(dist(p,f.t)<r){const c=[(b[0]+b[2])/2,(b[1]+b[3])/2];drag={kind:'turn',p,b,c,deg:0,from:grab(),a:Math.atan2(w[1]-c[1],w[0]-c[0])};return draw()}
+    const k=f.c.find(q=>dist(p,q)<r);
+    if(k){const o=[b[k[2]],b[k[3]]];drag={kind:'size',p,b,o,v:[w[0]-o[0],w[1]-o[1]],from:grab()};return draw()}
+  }
+  const id=hitShape(e);
+  if(id&&dbl&&!e.shiftKey){sel=new Set([id]);setTool('node');return}
+  if(id){
+    const was=sel.has(id);if(!was){if(!e.shiftKey)sel.clear();sel.add(id)}
+    const b=bbox(picked());drag={kind:'move',p,k:id,was,shift:e.shiftKey,from:grab(),base:[b[0],b[1]]};
+  }else drag={kind:'marq',p,add:e.shiftKey?new Set(sel):new Set()};
+  draw();
+});
+cv.addEventListener('pointermove',e=>{
+  const p=at2(e);
+  if(pts.has(e.pointerId))pts.set(e.pointerId,p);
+  if(pinch){
+    if(pts.size<2)return;
+    const[a,b]=[...pts.values()],d=dist(a,b),m=mid(a,b);
+    zoomAt(pinch.m,d/(pinch.d||1));view.x+=m[0]-pinch.m[0];view.y+=m[1]-pinch.m[1];pinch={d,m};return;
+  }
+  if(drag?.kind==='pan'){view={...view,x:drag.v.x+p[0]-drag.p[0],y:drag.v.y+p[1]-drag.p[1],fit:false};return draw()}
+  if(tool==='pick'){tip=[p,sampleAt(e)];return draw()}
+  if(tool==='pen'){curS=p;cur=penPoint(toW(p),e.shiftKey);return draw()}
+  if(!drag)return;
+  if(!drag.moved&&dist(p,drag.p)<4)return;
+  drag.moved=true;const w=toW(p);
+  if(drag.kind==='marq')marq=[drag.p,p];
+  else if(drag.kind==='pmove')Object.assign(doc.photo,{x:drag.q.x+(p[0]-drag.p[0])/view.z,y:drag.q.y+(p[1]-drag.p[1])/view.z});
+  else if(drag.kind==='psize'){const{q,o,v,m}=drag,k=Math.max(100/Math.min(q.w,q.h),((w[0]-o[0])*v[0]+(w[1]-o[1])*v[1])/(v[0]**2+v[1]**2)),W=q.w*k,H=q.h*k;Object.assign(doc.photo,{x:o[0]+(m[0]-o[0])*k-W/2,y:o[1]+(m[1]-o[1])*k-H/2,w:W,h:H})}
+  else if(drag.kind==='pturn'){let d=(drag.q.r||0)+(Math.atan2(w[1]-drag.c[1],w[0]-drag.c[0])-drag.a)*180/Math.PI;if(e.shiftKey)d=Math.round(d/TURN)*TURN;doc.photo.r=drag.deg=level(d)}
+  else if(drag.kind==='turn'){
+    let d=(Math.atan2(w[1]-drag.c[1],w[0]-drag.c[0])-drag.a)*180/Math.PI;d=((d+540)%360)-180;
+    drag.deg=e.shiftKey?Math.round(d/TURN)*TURN:d;turn(drag.from,drag.b,drag.deg);
+  }else if(drag.kind==='size'){
+    const{b,o,v}=drag,W=b[2]-b[0],H=b[3]-b[1],L=Math.max(W,H)||1,k=((w[0]-o[0])*v[0]+(w[1]-o[1])*v[1])/(v[0]**2+v[1]**2||1);
+    const z=Math.max(8/L,k);put(drag.from,([x,y])=>[o[0]+(x-o[0])*z,o[1]+(y-o[1])*z]);
+  }else{
+    let dx=(p[0]-drag.p[0])/view.z,dy=(p[1]-drag.p[1])/view.z;
+    const lx=e.shiftKey&&Math.abs(dy)>Math.abs(dx),ly=e.shiftKey&&!lx;
+    if(lx)dx=0;if(ly)dy=0;ring=null;
+    if(!e.shiftKey){ // a grabbed node, or any node of a moving shape, can jump onto a node of another shape
+      const own=drag.kind==='move'?drag.from.flatMap(([,o])=>o.flatMap(q=>q.pts)):[drag.base];let bd=1/0,hit=null;
+      if(own.length<400)for(const q of own){const w2=[q[0]+dx,q[1]+dy],t=near(w2,sel);if(t&&dist(t,q)>1e-6&&dist(t,w2)<bd){bd=dist(t,w2);hit=[t[0]-q[0],t[1]-q[1]];ring=[...t]}}
+      if(hit)[dx,dy]=hit;else{dx=Math.round(dx);dy=Math.round(dy)}
+    }
+    const mv=q=>[r3(q[0]+dx),r3(q[1]+dy)];
+    if(drag.kind==='nodes'){for(const[k,o]of drag.from){const q=pt(k);[q[0],q[1]]=mv(o)}}
+    if(drag.kind==='move')put(drag.from,mv);
+  }
+  draw();
+});
+function up(e){
+  pts.delete(e.pointerId);
+  if(pinch){if(!pts.size)pinch=null;return}
+  const g=drag;drag=null;if(tool!=='pen')ring=null;if(!g)return draw();
+  if(e.type==='pointercancel'){if(g.kind!=='pan')revert();marq=null;cur=null;nodes.clear();return draw()}
+  if(g.kind==='pan')return draw();
+  if(g.kind==='pick'){const c=sampleAt(e);if(!c)return toast('Click one of your shapes to copy its color.');pickMode(false);return recolor(c)}
+  if(g.kind==='pen'){if(cur)addPoint(cur,e.shiftKey);cur=null;curS=null;ring=null;return draw()}
+  if(g.kind==='marq'){
+    if(marq){
+      const a=toW(marq[0]),b=toW(marq[1]),inb=q=>q[0]>=Math.min(a[0],b[0])&&q[0]<=Math.max(a[0],b[0])&&q[1]>=Math.min(a[1],b[1])&&q[1]<=Math.max(a[1],b[1]);
+      const got=new Set(g.add);
+      if(tool==='node')editing()?.paths.forEach((q,pi)=>q.pts.forEach((v,i)=>inb(v)&&got.add(pi+':'+i)));
+      else for(const s of doc.shapes)if(allPts(s).every(inb))got.add(s.id);
+      if(tool==='node')nodes=got;else sel=got;
+    }else if(tool==='node')nodes=g.add;else sel=g.add;
+    marq=null;return draw();
+  }
+  if(!g.moved&&g.was){const set=g.kind==='nodes'?nodes:sel;if(g.shift)set.delete(g.k);else{set.clear();set.add(g.k)}}
+  commit();
+}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('pointerleave',()=>{if(tip&&!drag){tip=null;draw()}if(tool==='pen'&&!drag){cur=null;curS=null;ring=null;green=false;draw()}});
+cv.addEventListener('wheel',e=>{e.preventDefault();const u=e.deltaMode===1?30:1;zoomAt(at2(e),Math.exp(-clamp(e.deltaY*u,-160,160)*(e.ctrlKey?.01:.0018)))},{passive:false});
+cv.addEventListener('mousedown',e=>e.button===1&&e.preventDefault());
+
+/* ---------- edits ---------- */
+function remove(){
+  if(tool==='node'){
+    const s=editing();if(!s||!nodes.size)return toast('Click a node first, then delete it.');
+    s.paths.forEach((p,pi)=>{p.pts=p.pts.filter((_,i)=>!nodes.has(pi+':'+i));if(p.pts.length<3)p.closed=false});
+    s.paths=s.paths.filter(p=>p.pts.length>1);nodes.clear();
+    if(!s.paths.length){doc.shapes=doc.shapes.filter(q=>q!==s);sel.clear()}
+  }else{doc.shapes=doc.shapes.filter(s=>!sel.has(s.id));sel.clear()}
+  commit();
+}
+function duplicate(){
+  if(!sel.size||draft)return;const o=50;
+  const c=picked().map(s=>({...clone(s),id:uid(),paths:s.paths.map(p=>({...p,pts:p.pts.map(q=>[r3(q[0]+o),r3(q[1]+o)])}))}));
+  doc.shapes.push(...c);sel=new Set(c.map(s=>s.id));nodes.clear();commit();
+}
+function order(how){
+  if(!sel.size)return;const a=doc.shapes,on=s=>sel.has(s.id);
+  if(how==='top')doc.shapes=[...a.filter(s=>!on(s)),...a.filter(on)];
+  if(how==='bottom')doc.shapes=[...a.filter(on),...a.filter(s=>!on(s))];
+  if(how==='up')for(let i=a.length-2;i>=0;i--)if(on(a[i])&&!on(a[i+1]))[a[i],a[i+1]]=[a[i+1],a[i]];
+  if(how==='down')for(let i=1;i<a.length;i++)if(on(a[i])&&!on(a[i-1]))[a[i],a[i-1]]=[a[i-1],a[i]];
+  commit();
+}
+// o is any of fill, grad and dir; it goes to the page, or to the chosen shapes and the next one drawn
+function recolor(o){
+  if(page){const b={fill:'none',grad:false,dir:0,...doc.bg,...o};doc.bg=b.fill==='none'?null:b}
+  else{Object.assign(style,o);for(const s of picked())Object.assign(s,o)}
+  if(bw)setView(0);commit();
+}
+// an open line has no color of its own yet, so the palette keeps showing the one the next shape will get
+const plain=s=>s.fill==='none'&&s.paths.some(p=>!p.closed);
+const now=()=>page?doc.bg||{}:picked()[0]&&!plain(picked()[0])?picked()[0]:style,setFill=c=>recolor({fill:c});
+all('.who [data-page]',b=>b.onclick=()=>{page=b.dataset.page==='1';if(page&&!draft){sel.clear();nodes.clear();if(tool==='photo')tool='select'}draw()});
+$('sw-fill').innerHTML=PALETTE.map(c=>`<button data-c="${c}" style="background-color:${c};--g:linear-gradient(to var(--to),${stops(c).map(k=>k[1])})" title="${c}${c===DARK?', solid black on the coloring page':''}" aria-label="Color ${c}"></button>`).join('');
+$('sw-fill').onclick=e=>{const c=e.target.dataset.c;if(c)setFill(c)};$('nofill').onclick=()=>setFill('none');
+$('grad').onclick=()=>recolor({grad:!now().grad});
+$('gdir').onclick=()=>recolor({dir:((now().dir||0)+1)%4});
+$('cv').querySelector('defs').insertAdjacentHTML('beforeend',PALETTE.flatMap(c=>[0,1,2,3].map(d=>gradSVG(c,d))).join(''));
+
+/* ---------- pictures: previews, PNG and SVG ---------- */
+function render(c,b){
+  const g=c.getContext('2d'),z=c.width/doc.w;g.setTransform(1,0,0,1,0,0);g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.setTransform(z,0,0,z,0,0);
+  const ink=(s,B)=>{if(!s.grad)return s.fill;const D=DIRS[s.dir||0],w=g.createLinearGradient(...[0,1,2,3].map(i=>i%2?B[1]+D[i]*(B[3]-B[1]):B[0]+D[i]*(B[2]-B[0])));for(const q of stops(s.fill))w.addColorStop(...q);return w};
+  if(doc.bg&&!b){g.fillStyle=ink(doc.bg,[0,0,doc.w,doc.h]);g.fillRect(0,0,doc.w,doc.h)}g.lineJoin='miter';g.miterLimit=20;g.strokeStyle=INK;g.lineWidth=WIDTH;
+  const f=doc.photo,i=!b&&f?.show&&PH.get(f.id);if(i){g.globalAlpha=f.op;g.imageSmoothingQuality='high';g.save();g.translate(f.x+f.w/2,f.y+f.h/2);g.rotate((f.r||0)*Math.PI/180);g.drawImage(i.img,-f.w/2,-f.h/2,f.w,f.h);g.restore();g.globalAlpha=1}
+  for(const s of doc.shapes){const k=look(s,b),p=new Path2D(dOf(s));if(k!=='none'){g.fillStyle=k;if(!b&&s.grad)g.fillStyle=ink(s,drawnBox(s));g.fill(p,s.rule)}g.stroke(p)}
+}
+let thT;function thumbs(){clearTimeout(thT);thT=setTimeout(()=>all('#outs>[data-l]',d=>{const c=d.querySelector('canvas'),l=doc.w>doc.h;c.width=l?450:300;c.height=l?300:450;render(c,+d.dataset.l)}),120)}
+function setView(v){bw=v;all('#outs>[data-l]',d=>{const on=+d.dataset.l===v;d.classList.toggle('on',on);d.firstElementChild.setAttribute('aria-pressed',on)});draw()}
+const toSVG=()=>`<svg xmlns="${NS}" width="${doc.w}" height="${doc.h}" viewBox="0 0 ${doc.w} ${doc.h}" stroke="${INK}" stroke-width="${WIDTH}" stroke-miterlimit="20">\n`+[...new Set([...doc.shapes,...doc.bg?[doc.bg]:[]].filter(s=>s.grad&&s.fill!=='none').map(s=>s.fill+(s.dir||0)))].map((c,i,l)=>(i?'':'  <defs>')+gradSVG(c.slice(0,7),+c[7])+(i===l.length-1?'</defs>\n':'')).join('')+
+  (doc.bg?`  <rect data-page="1" width="${doc.w}" height="${doc.h}" fill="${paintOf(doc.bg)}" stroke="none"/>\n`:'')+doc.shapes.map(s=>`  <path d="${dOf(s)}" fill="${paintOf(s)}"${s.rule==='evenodd'?' fill-rule="evenodd"':''}${s.round?` data-round="${s.round}" data-nodes="${nodesOf(s)}"`:''}/>\n`).join('')+'</svg>\n';
+/* The drawing travels inside the PNG as a small text note, the way Sticker Coloring does it, so Open can carry on from it.
+   The photo travels along only when it is showing in that picture, so a hidden photo is never passed on by accident.
+   The PNG also says how big to print: the long side is 297 mm, the height of A4. */
+const CRC=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^n>>>1:n>>>1;return n>>>0});
+function chunk(type,data){const o=new Uint8Array(12+data.length),v=new DataView(o.buffer);v.setUint32(0,data.length);o.set([...type].map(c=>c.charCodeAt(0)),4);o.set(data,8);let c=-1;for(let i=4;i<8+data.length;i++)c=CRC[(c^o[i])&255]^c>>>8;v.setUint32(8+data.length,~c>>>0);return o}
+async function pngOf(b){
+  const f0=doc.photo,keep=!b&&f0?.show&&f0.op>0&&PH.get(f0.id);
+  const c=document.createElement('canvas');c.width=doc.w;c.height=doc.h;render(c,b);
+  const f=await new Promise(r=>c.toBlob(r,'image/png'));c.width=c.height=0;if(!f)throw Error('no picture');
+  const a=new Uint8Array(await f.arrayBuffer()),d=Math.round(LONG/.297),dpi=[0,0,d>>8,d&255],note=JSON.stringify({...doc,photo:keep?f0:null}).replace(/[^\x20-\x7e]/g,h=>'\\u'+h.charCodeAt(0).toString(16).padStart(4,'0'));
+  return new Blob([a.slice(0,33),chunk('pHYs',new Uint8Array([...dpi,...dpi,1])),chunk('tEXt',new TextEncoder().encode(MARK+'\0'+note)),...(keep?[chunk('piPh',keep.bytes)]:[]),a.slice(33)],{type:'image/png'});
+}
+function readPNG(buf){
+  const a=new Uint8Array(buf),v=new DataView(buf);let d=null,photo=null;
+  for(let p=8;p<a.length-12;){const n=v.getUint32(p),t=String.fromCharCode(...a.slice(p+4,p+8));if(t==='tEXt'){const x=new TextDecoder().decode(a.slice(p+8,p+8+n));if(x.startsWith(MARK+'\0'))d=norm(JSON.parse(x.slice(MARK.length+1)))}if(t==='piPh')photo=a.slice(p+8,p+8+n);p+=n+12}
+  return d&&{d,photo};
+}
+
+/* ---------- the photo to trace ----------
+   doc.photo says where it lies; the picture itself is kept once, in memory and in this browser's own database. */
+const PH=new Map();
+const photos=(mode,f)=>new Promise((ok,no)=>{const o=indexedDB.open(MARK,1);o.onupgradeneeded=()=>o.result.createObjectStore('photos');o.onerror=()=>no(o.error);o.onsuccess=()=>{const t=o.result.transaction('photos',mode),q=f(t.objectStore('photos'));t.oncomplete=()=>{o.result.close();ok(q?.result)};t.onerror=t.onabort=()=>{o.result.close();no(t.error)}}});
+async function keepPhoto(id,bytes,stored){
+  const url=URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'})),img=new Image();img.src=url;await img.decode();PH.set(id,{img,url,bytes});
+  if(!stored)try{await photos('readwrite',s=>s.put(bytes,id))}catch{toast('This browser can\u2019t keep the photo for next time. Save a PNG with the photo showing to hold on to it.')}
+}
+async function addPhoto(f){
+  if(!f)return;
+  if(f.size>8e7)return toast('That photo is over 80 MB, which is too big to use here.');
+  toast('Bringing in the photo…');
+  try{
+    const u=URL.createObjectURL(f),i=new Image();i.src=u;try{await i.decode()}finally{setTimeout(()=>URL.revokeObjectURL(u),3e4)}
+    const k=Math.min(1,LONG/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.naturalWidth*k));c.height=Math.max(1,Math.round(i.naturalHeight*k));
+    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(i,0,0,c.width,c.height);
+    const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.9)),id=uid(),w=c.width,h=c.height;c.width=c.height=0;await keepPhoto(id,new Uint8Array(await b.arrayBuffer()));
+    const co=d=>JSON.stringify(d.shapes.map(s=>s.paths));if(co(doc)===co(sample()))doc.shapes=[]; // the untouched sample makes room
+    if(!doc.shapes.length&&(w>h)!==(doc.w>doc.h)&&w!==h)[doc.w,doc.h]=[doc.h,doc.w]; // an empty page turns to match the photo
+    doc.photo={id,op:1,r:0,show:true,...lay(w,h,Math.min)};if(bw)setView(0);sel.clear();nodes.clear();draft=null;tool='photo';commit();fit();toast('Move or resize the photo, then press Done to start tracing.');
+  }catch(x){console.warn(x);toast('That picture couldn\u2019t be opened. Try a PNG or JPG.')}
+}
+const lay=(w,h,how)=>{const s=how(doc.w/w,doc.h/h);return{x:r3((doc.w-w*s)/2),y:r3((doc.h-h*s)/2),w:r3(w*s),h:r3(h*s)}};
+const level=d=>{d=Math.round(((d%360+360)%360)*10)/10%360;return d>180?Math.round((d-360)*10)/10:d}; // -180 to 180, one decimal
+// Fit shows the whole photo and Fill covers the whole page, also when the photo is turned
+function layPhoto(fill){
+  const q=doc.photo,a=(q.r||0)*Math.PI/180,C=Math.abs(Math.cos(a)),S=Math.abs(Math.sin(a)),k=fill?Math.max((doc.w*C+doc.h*S)/q.w,(doc.w*S+doc.h*C)/q.h):Math.min(doc.w/(q.w*C+q.h*S),doc.h/(q.w*S+q.h*C)),w=q.w*k,h=q.h*k;
+  Object.assign(q,{x:r3((doc.w-w)/2),y:r3((doc.h-h)/2),w:r3(w),h:r3(h)});commit();
+}
+const turnPhoto=d=>{doc.photo.r=level(d);commit()};
+$('p-add').onclick=()=>$('pfile').click();$('pfile').onchange=e=>{addPhoto(e.target.files[0]);e.target.value=''};
+$('p-show').onclick=()=>{const q=doc.photo;q.show=!q.show;if(tool==='photo')tool='select';if(q.show&&bw)setView(0);commit()};
+$('p-fit').onclick=()=>{if(bw)setView(0);setTool(tool==='photo'?'pen':'photo');sel.clear()};
+$('pick').onclick=()=>pickMode(tool!=='pick');
+$('p-del').onclick=()=>{doc.photo=null;if(tool==='photo')tool='select';commit();toast('The photo is gone. Undo brings it back.')};
+$('p-op').oninput=e=>{doc.photo.op=e.target.value/100;draw()};$('p-op').onchange=e=>{e.target.blur();commit()};
+const setRound=(v,live)=>{style.round=v;for(const s of picked())s.round=v;live?draw():commit()};
+$('round').oninput=e=>setRound(+e.target.value,true);$('round').onchange=e=>{e.target.blur();setRound(+e.target.value)};
+// the button on the bar: round if anything is sharp, otherwise back to sharp
+function roundUp(){const a=picked();if(!a.length)return;const v=a.every(s=>s.round)?0:40;for(const s of a)s.round=v;commit()}
+$('opa').oninput=e=>{opa=+e.target.value;draw()};$('opa').onchange=e=>{e.target.blur();save();draw()};
+
+const hosted=!!window.claude?.use,dl=hosted?window.claude.use('downloads').catch(()=>null):null;
+let ready=null;
+function present(data,filename){ // where a download can't start, show the picture so it can be saved by hand
+  const d=$('dlg');if(ready)URL.revokeObjectURL(ready.u);ready={u:URL.createObjectURL(data),f:new File([data],filename,{type:data.type})};
+  let can=false;try{can=!!navigator.canShare?.({files:[ready.f]})}catch{}
+  d.querySelector('img').src=ready.u;say(can);if(!d.open)d.showModal();
+}
+function say(can){$('shr').hidden=!can;$('dlg').querySelector('p').textContent=can?'Choose Save to Files if you want to open it here again later.':'Press and hold the picture, or right-click it, then choose to save it.'}
+$('shr').onclick=()=>navigator.share({files:[ready.f]}).then(()=>$('dlg').close(),e=>{if(e.name!=='AbortError')say(false)});
+async function deliver(data,filename){
+  const d=dl&&await Promise.race([dl,new Promise(r=>setTimeout(r,4000,null))]),pic=data.type==='image/png';
+  if(d){try{await d.save({filename,data});toast(`Saved ${filename}`)}catch{toast('It was not saved. Press the button to try again.')}}
+  else if(hosted)pic?present(data,filename):toast('Saving isn\u2019t available in this view. Save a PNG instead.');
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);toast(`Saved ${filename}`)}
+}
+const named=()=>doc.name||'pia drawing';
+async function savePNG(b,btn){btn.disabled=true;toast('Preparing your picture…');try{await deliver(await pngOf(b),named()+(b?' coloring page.png':' color.png'))}catch(x){console.warn(x);toast('The picture could not be made. Please try again.')}btn.disabled=false}
+all('#outs>[data-l]',d=>{const[v,s]=d.children;v.onclick=()=>setView(+d.dataset.l);s.onclick=()=>savePNG(+d.dataset.l,s)});
+$('svgsave').onclick=()=>deliver(new Blob([toSVG()],{type:'image/svg+xml'}),named()+'.svg');
+
+/* ---------- SVG in: every curve becomes short straight segments ---------- */
+const probe=el('path');
+function thin(p,tol){ // Douglas-Peucker: keep only the points the outline needs
+  const keep=new Set([0,p.length-1]),st=[[0,p.length-1]];
+  while(st.length){
+    const[a,b]=st.pop(),A=p[a],B=p[b],L=dist(A,B);let m=tol,k=-1;
+    for(let i=a+1;i<b;i++){const q=p[i],t=L?clamp(((q[0]-A[0])*(B[0]-A[0])+(q[1]-A[1])*(B[1]-A[1]))/(L*L),0,1):0,d=dist(q,[A[0]+t*(B[0]-A[0]),A[1]+t*(B[1]-A[1])]);if(d>m){m=d;k=i}}
+    if(k>0){keep.add(k);st.push([a,k],[k,b])}
+  }
+  return p.filter((_,i)=>keep.has(i));
+}
+const ARGS={M:2,L:2,H:1,V:1,C:6,S:4,Q:4,T:2,A:7,Z:0};
+function readPath(d,map,tol){
+  const out=[];let i=0,c=[0,0],start=[0,0],sub=null,ctl=null,cmd='',curved=false;
+  const ws=()=>{while(i<d.length&&/[\s,]/.test(d[i]))i++};
+  const num=()=>{ws();const m=/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/i.exec(d.slice(i,i+40));if(!m)return NaN;i+=m[0].length;return+m[0]};
+  const flag=()=>{ws();const f=d[i];if(f!=='0'&&f!=='1')return NaN;i++;return+f};
+  const open=()=>sub||out.push(sub={closed:false,pts:[map(c)]});
+  for(;;){
+    ws();if(i>=d.length)break;
+    if(/[a-z]/i.test(d[i]))cmd=d[i++];else if(!cmd||/z/i.test(cmd))break;
+    const C=cmd.toUpperCase(),rel=cmd!==C,n=ARGS[C];if(n===undefined)break;
+    if(C==='Z'){if(sub){sub.closed=true;sub=null}c=start;ctl=null;continue}
+    const a=[];for(let k=0;k<n;k++)a.push(C==='A'&&(k===3||k===4)?flag():num());
+    if(a.some(Number.isNaN))break;
+    const X=k=>[a[k]+(rel?c[0]:0),a[k+1]+(rel?c[1]:0)];let to;
+    if(C==='M'){c=start=X(0);sub=null;open();ctl=null;cmd=rel?'l':'L';continue}
+    if(C==='L')to=X(0);
+    if(C==='H')to=[a[0]+(rel?c[0]:0),c[1]];
+    if(C==='V')to=[c[0],a[0]+(rel?c[1]:0)];
+    open();
+    if(to){sub.pts.push(map(to));c=to;ctl=null;continue}
+    const refl=k=>ctl?.k===k?[2*c[0]-ctl.p[0],2*c[1]-ctl.p[1]]:c;let seg,nc=null;
+    if(C==='C'||C==='S'){const p1=C==='C'?X(0):refl('c'),o=C==='C'?2:0,p2=X(o);to=X(o+2);seg=`C${p1} ${p2} ${to}`;nc={k:'c',p:p2}}
+    if(C==='Q'||C==='T'){const p1=C==='Q'?X(0):refl('q');to=X(C==='Q'?2:0);seg=`Q${p1} ${to}`;nc={k:'q',p:p1}}
+    if(C==='A'){to=X(5);seg=`A${a[0]} ${a[1]} ${a[2]} ${a[3]} ${a[4]} ${to}`}
+    probe.setAttribute('d',`M${c} ${seg}`);
+    const len=probe.getTotalLength(),q=[map(c)];
+    for(let k=1;k<64;k++){const v=probe.getPointAtLength(len*k/64);q.push(map([v.x,v.y]))}
+    q.push(map(to));sub.pts.push(...thin(q,tol).slice(1));curved=true;c=to;ctl=nc;
+  }
+  for(const p of out){ // drop repeated points, including a last one lying on the first
+    p.pts=p.pts.map(q=>q.map(r3)).filter((q,k,l)=>!k||dist(q,l[k-1])>1e-4);
+    if(p.closed&&p.pts.length>2&&dist(p.pts[0],p.pts.at(-1))<1e-3)p.pts.pop();
+    if(p.pts.length<3)p.closed=false;
+  }
+  return{paths:out.filter(p=>p.pts.length>1),curved};
+}
+const px1=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+function colour(c){
+  if(!c||c==='none')return'none';if(c.startsWith('url'))return null;
+  px1.clearRect(0,0,1,1);px1.fillStyle='#000';px1.fillStyle=c;px1.fillRect(0,0,1,1);const[r,g,b,a]=px1.getImageData(0,0,1,1).data;
+  if(!a)return'none';if(a<255)readSVG.notes.add('transparency was dropped');
+  return'#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('');
+}
+function outline(e){
+  const n=k=>e[k]?.baseVal?.value||0,t=e.localName;
+  if(t==='path')return e.getAttribute('d')||'';
+  if(t==='line')return`M${n('x1')} ${n('y1')}L${n('x2')} ${n('y2')}`;
+  if(t==='polyline'||t==='polygon')return e.points.length?'M'+[...e.points].map(p=>p.x+' '+p.y).join('L')+(t==='polygon'?'Z':''):'';
+  if(t==='circle'||t==='ellipse'){const x=n('cx'),y=n('cy'),a=t==='circle'?n('r'):n('rx'),b=t==='circle'?a:n('ry');return a&&b?`M${x-a} ${y}A${a} ${b} 0 0 1 ${x} ${y-b}A${a} ${b} 0 0 1 ${x+a} ${y}A${a} ${b} 0 0 1 ${x} ${y+b}A${a} ${b} 0 0 1 ${x-a} ${y}Z`:''}
+  const x=n('x'),y=n('y'),w=n('width'),h=n('height');if(!w||!h)return'';
+  let a=e.hasAttribute('rx')?n('rx'):n('ry'),b=e.hasAttribute('ry')?n('ry'):n('rx');a=Math.min(a,w/2);b=Math.min(b,h/2);
+  return a&&b?`M${x+a} ${y}H${x+w-a}A${a} ${b} 0 0 1 ${x+w} ${y+b}V${y+h-b}A${a} ${b} 0 0 1 ${x+w-a} ${y+h}H${x+a}A${a} ${b} 0 0 1 ${x} ${y+h-b}V${y+b}A${a} ${b} 0 0 1 ${x+a} ${y}Z`:`M${x} ${y}H${x+w}V${y+h}H${x}Z`;
+}
+function readSVG(text,name){
+  readSVG.notes=new Set();
+  const root=new DOMParser().parseFromString(text,'image/svg+xml').documentElement;
+  if(root.localName!=='svg'||root.querySelector('parsererror'))throw Error('not svg');
+  root.querySelectorAll('script,foreignObject,animate,animateTransform,animateMotion,set,iframe,audio,video').forEach(e=>e.remove());
+  for(let k=0;k<2000;k++){ // write out <use> copies
+    const u=root.querySelector('use');if(!u)break;
+    const id=(u.getAttribute('href')||u.getAttribute('xlink:href')||'').slice(1),src=id&&root.querySelector('#'+CSS.escape(id)),g=el('g');
+    if(src&&!src.contains(u)){
+      for(const a of u.attributes)if(!/^(xlink:)?href$|^(x|y|width|height|id)$|^xmlns/.test(a.name))g.setAttribute(a.name,a.value);
+      g.setAttribute('transform',`${u.getAttribute('transform')||''} translate(${+u.getAttribute('x')||0} ${+u.getAttribute('y')||0})`);
+      const c=src.cloneNode(true);if(c.localName==='symbol')g.append(...c.childNodes);else g.append(c);
+    }
+    u.replaceWith(g);
+  }
+  for(const e of[root,...root.querySelectorAll('*')])for(const a of[...e.attributes])if(/^on|href$/i.test(a.name))e.removeAttribute(a.name);
+  const px=k=>{const v=root.getAttribute(k);return v&&!v.includes('%')?parseFloat(v):0};
+  let vb=(root.getAttribute('viewBox')||'').trim().split(/[\s,]+/).map(Number);
+  if(vb.length!==4||vb.some(Number.isNaN)||!(vb[2]>0&&vb[3]>0))vb=px('width')&&px('height')?[0,0,px('width'),px('height')]:null;
+  const host=document.createElement('div');host.style.cssText='position:fixed;left:0;top:0;width:0;height:0;overflow:hidden;opacity:0;pointer-events:none;color:#000';
+  const sh=host.attachShadow({mode:'open'}),svg=document.importNode(root,true);
+  document.body.append(host);sh.append(svg);
+  try{
+    if(!vb){const b=svg.getBBox();vb=b.width&&b.height?[b.x,b.y,b.width,b.height]:[0,0,512,512]}
+    svg.setAttribute('viewBox',vb.join(' '));svg.setAttribute('width',vb[2]);svg.setAttribute('height',vb[3]);svg.setAttribute('preserveAspectRatio','none');
+    svg.style.cssText+=';display:block;width:'+vb[2]+'px;height:'+vb[3]+'px;transform:none';
+    const inv=svg.getScreenCTM().inverse(),tol=Math.max(vb[2],vb[3])/1200,shapes=[];let curves=false,bg=null;
+    for(const e of svg.querySelectorAll('path,line,polyline,polygon,circle,ellipse,rect,text,image')){
+      if(e.closest('defs,clipPath,mask,symbol,marker,pattern'))continue;
+      const cs=getComputedStyle(e);if(cs.visibility!=='visible'||!e.getClientRects().length&&cs.display==='none')continue;
+      let hid=false,op=+cs.opacity;for(let q=e.parentElement;q&&q!==svg.parentNode;q=q.parentElement){const c=getComputedStyle(q);hid||=c.display==='none';op*=+c.opacity}
+      if(hid||cs.display==='none'||op===0)continue;
+      if(e.localName==='text'||e.localName==='image'){readSVG.notes.add('text and images were left out');continue}
+      const m=inv.multiply(e.getScreenCTM()),map=([x,y])=>[m.a*x+m.c*y+m.e-vb[0],m.b*x+m.d*y+m.f-vb[1]];
+      let round=0,read=null;
+      if(e.hasAttribute('data-nodes')){ // one of our rounded shapes: use its real nodes, unless another app has changed the outline
+        const v=clamp(+e.getAttribute('data-round')||0,0,100),q=readPath(e.getAttribute('data-nodes'),p=>p,tol);
+        if(v&&!q.curved&&dOf({round:v,paths:q.paths})===e.getAttribute('d')){round=v;read=readPath(e.getAttribute('data-nodes'),map,tol)}
+      }
+      const{paths,curved}=read||readPath(outline(e),map,tol);if(!paths.length)continue;curves||=curved;
+      if(op<1||+cs.fillOpacity<1||+cs.strokeOpacity<1)readSVG.notes.add('transparency was dropped');
+      const mine=/#pia-([0-9a-f]{6})(?:-([0-3]))?\b/.exec(cs.fill); // one of this app's own gradients
+      let fill=mine?'#'+mine[1]:+cs.fillOpacity?colour(cs.fill):'none',stroke=+cs.strokeOpacity?colour(cs.stroke):'none';
+      if(fill===null||stroke===null){readSVG.notes.add('gradients became flat grey');fill??='#b8a3b0';stroke??='#b8a3b0'}
+      const sw=parseFloat(cs.strokeWidth)*Math.sqrt(Math.abs(m.a*m.d-m.b*m.c));if(!(sw>0))stroke='none';
+      if(e.localName==='line')fill='none';
+      if(e.hasAttribute('data-page')){bg={fill:tint(fill||'none'),grad:!!mine,dir:+(mine?.[2]||0)};if(bg.fill==='none')bg=null;continue}
+      if(fill==='none'&&stroke==='none')continue;
+      shapes.push({id:uid(),rule:cs.fillRule==='evenodd'?'evenodd':'nonzero',fill:tint(fill),grad:!!mine,dir:+(mine?.[2]||0),round,paths});
+    }
+    if(curves)readSVG.notes.add('curves became short straight lines');
+    return{w:r3(vb[2]),h:r3(vb[3]),name:name.replace(/\.svg$/i,'').replace(/[^\p{L}\p{N} ._-]/gu,'').trim(),bg,shapes};
+  }finally{host.remove()}
+}
+function load(d){pickMode(false);page=false;draft=null;sel.clear();nodes.clear();doc=d;tool=d.shapes.length?'select':'pen';commit();fit()}
+async function openFile(f){
+  if(!f)return;
+  if(f.size>8e7)return toast('That file is over 80 MB, which is too big to open here.');
+  const name=f.name.replace(/\.(svg|png)$/i,'').replace(/( coloring page| color)?( ?\(\d+\))?$/,'').replace(/[^\p{L}\p{N} ._-]/gu,'').trim();
+  try{
+    const buf=await f.arrayBuffer(),h=new Uint8Array(buf);
+    if(h[0]===0x89&&h[1]===0x50){
+      let o=null;try{o=readPNG(buf)}catch{}
+      if(!o)return await addPhoto(f); // an ordinary PNG becomes the photo to trace
+      const d=o.d;if(d.photo){if(o.photo)try{const id=uid();await keepPhoto(id,o.photo);d.photo.id=id}catch{d.photo=null}else d.photo=null}
+      d.name=name==='pia drawing'?'':name;load(d);return toast('Here it is again, ready to change');
+    }
+    if(/^image\/(?!svg)/.test(f.type))return await addPhoto(f);
+    const d=readSVG(new TextDecoder().decode(buf),f.name);
+    if(!d.shapes.length&&!d.bg)return toast('There are no shapes in that file that this app can edit.');
+    d.photo=null;d.name=name==='pia drawing'?'':name;const size=d.w+'x'+d.h;load(place(d));
+    const n=[...readSVG.notes];if(size!==doc.w+'x'+doc.h)n.unshift('resized to fit the page');toast(`Opened ${f.name}.`+(n.length?` Changes: ${n.join(', ')}.`:''));
+  }catch(x){console.warn(x);toast('That file couldn\u2019t be opened. Try an SVG, or a PNG saved from here.')}
+}
+
+/* ---------- buttons and keys ---------- */
+const I={flip:'<path d="M12 3v18M8 7l-5 10h5zM16 7l5 10h-5z"/>',turn:'<path d="M20 4v6h-6M20 10a8 8 0 1 0 0 5"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V4h12"/>',up:'<path d="M12 19V5M6 11l6-6 6 6"/>',down:'<path d="M12 5v14M6 13l6 6 6-6"/>',del:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',done:'<path d="m5 13 5 5L19 7"/>'};
+const BAR=[['round','Round','Round off all the corners, or make them sharp again (R)','<path d="M4 20V12a8 8 0 0 1 8-8h8"/>'],['flip','Flip','Mirror it',I.flip],['turn','Turn','A quarter turn',I.turn],['copy','Copy','Another one (Ctrl D)',I.copy],['up','Forward','In front of the next shape (Page Up)',I.up],['down','Back','Behind the next shape (Page Down)',I.down],['del','Delete','Take it off the page',I.del]];
+const CLOSE=['close','Close','Join the two ends and color it in (C)','<path d="M12 3l8 6-3 10H7L4 9z"/>'];
+const PHOTOBAR=[['pfit','Fit','The whole photo on the page','<rect x="3" y="3" width="18" height="18" rx="2"/><rect x="8" y="6" width="8" height="12"/>'],['pfill','Fill page','Cover the whole page','<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 12h8M12 8v8"/>'],['pquart','Turn','A quarter turn',I.turn],['pzero','0°','Turn the photo back to straight','<path d="M3 18h18M12 14V4M8 8l4-4 4 4"/>'],['pdone','Done','Start tracing',I.done]];
+const NODEBAR=[['delnode','Delete node','Remove the chosen nodes',I.del],['done','Done','Finish with these nodes (Esc)',I.done]];
+$('bar').onclick=e=>{const k=e.target.closest('button')?.dataset.k;({round:roundUp,flip,turn:()=>{turn(grab(),bbox(picked()),90);commit()},copy:duplicate,up:()=>order('up'),down:()=>order('down'),del:remove,delnode:remove,done:()=>setTool('select'),pfit:()=>layPhoto(false),pfill:()=>layPhoto(true),pquart:()=>turnPhoto((doc.photo.r||0)+90),pzero:()=>turnPhoto(0),close:closeUp,pdone:()=>setTool('pen')})[k]?.()};
+const KEYS=[['S','Select'],['P','Pen'],['N','Nodes'],['Enter','Leave the line open'],['C','Close the shape'],['Shift + click a line\u2019s end','Start a new line there'],['Backspace','Remove the last point while drawing'],['Esc','Cancel or deselect'],['Shift','45° lines, straight moves, turning in 5° steps, add to the selection'],['Delete','Delete the chosen shapes or nodes'],['Arrows','Move a little, or more with Shift'],['Ctrl Z','Undo'],['Ctrl Y','Redo'],['R','Round or sharp corners'],['D','Copy a color from a shape'],['Ctrl D','Copy the shape'],['Ctrl A','Choose everything'],['Page Up / Down','Forward or back'],['Shift Page Up / Down','To the front or the very back'],['Middle mouse + drag','Move around the page'],['Space + drag','The same, without a middle button'],['Scroll','Zoom'],['F','Fit the page'],['M','Snapping to nodes on or off'],...(NOTEBOOK?[['G','Notebook grid on or off']]:[])];
+const mac=/Mac|iP/.test(navigator.platform);
+$('keylist').innerHTML=KEYS.map(([k,v])=>`<dt>${mac?k.replace('Ctrl','Cmd'):k}</dt><dd>${v}</dd>`).join('');
+all('[data-tool]',b=>b.onclick=()=>setTool(b.dataset.tool));all('[data-o]',b=>b.onclick=()=>rotatePage(b.dataset.o));all('[data-close]',b=>b.onclick=()=>b.closest('dialog').close());
+const on=(i,f)=>$(i).addEventListener('click',f);
+on('undo',()=>step(-1));on('redo',()=>step(1));on('fit',fit);on('z-in',()=>zoomMid(1.25));on('z-out',()=>zoomMid(.8));on('keys',()=>$('keydlg').showModal());
+on('d-back',popPoint);on('d-cancel',()=>{draft=null;draw()});on('d-done',()=>finish(false));on('d-close',closeUp);
+on('new',()=>{const had=doc.shapes.length||doc.photo||doc.bg;load({w:doc.w,h:doc.h,name:'',photo:null,bg:null,shapes:[]});if(had)toast('A clean page. Undo brings the last one back.')});
+on('open',()=>$('file').click());$('file').addEventListener('change',e=>{openFile(e.target.files[0]);e.target.value=''});
+$('nb').hidden=!NOTEBOOK;const flipMagnet=()=>{magnetOn=!magnetOn;save();draw();toast(magnetOn?'Snapping to nodes is on':'Snapping to nodes is off')};$('magnet').onclick=flipMagnet;$('squares').onchange=e=>{squares=e.target.checked;e.target.blur();save();draw()};
+const root=document.documentElement,goFull=root.requestFullscreen||root.webkitRequestFullscreen,isFull=()=>document.fullscreenElement||document.webkitFullscreenElement;
+$('full').hidden=!goFull;$('full').onclick=()=>{try{const p=isFull()?(document.exitFullscreen||document.webkitExitFullscreen).call(document):goFull.call(root);p?.catch?.(()=>toast('Full screen is not allowed here. Try F11 on a computer.'))}catch{}};
+for(const n of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(n,()=>$('full').setAttribute('aria-pressed',!!isFull()));
+document.addEventListener('click',e=>{if(e.detail)e.target.closest('button')?.blur()});
+addEventListener('pointerdown',()=>$('toast').hidden=true,true);
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();openFile(e.dataTransfer.files[0])});
+
+addEventListener('keydown',e=>{
+  if(document.querySelector('dialog[open]'))return;
+  const t=e.target,typing=t.matches?.('input:not([type=checkbox]):not([type=range])'),k=e.key.toLowerCase(),c=(e.ctrlKey||e.metaKey)&&!e.altKey;
+  if(typing){if(k==='escape')t.blur();return}
+  if(k==='shift'&&!shift){shift=true;if(tool==='pen'&&curS&&!drag){cur=penPoint(toW(curS),true);draw()}return}
+  if(drag&&drag.kind!=='pan'){if(k==='escape'&&drag.kind!=='pen'){revert();drag=null;marq=null;nodes.clear();draw()}return}
+  const go=f=>{e.preventDefault();f()};
+  if(c){
+    if(k==='z')go(()=>step(e.shiftKey?1:-1));else if(k==='y')go(()=>step(1));else if(k==='d')go(duplicate);
+    else if(k==='a')go(()=>{if(draft)return;const s=editing();if(s)s.paths.forEach((p,pi)=>p.pts.forEach((_,i)=>nodes.add(pi+':'+i)));else{tool='select';sel=new Set(doc.shapes.map(q=>q.id))}draw()});
+    return;
+  }
+  if(e.altKey)return;
+  const onButton=t.matches?.('button,input');
+  if(k===' '){if(!onButton)go(()=>{if(!space){space=true;draw()}});return}
+  if(k==='enter'){if(draft&&!onButton)go(()=>finish(false));return}
+  if(k==='backspace'&&draft)return go(popPoint);
+  if((k==='delete'||k==='backspace')&&!draft&&(sel.size||tool==='node'))return go(remove);
+  if(k==='escape')return go(()=>{if(tool==='pick')return pickMode(false);if(draft)draft=null;else if(nodes.size)nodes.clear();else if(tool!=='select')return setTool('select');else sel.clear();draw()});
+  const ar={arrowleft:[-1,0],arrowright:[1,0],arrowup:[0,-1],arrowdown:[0,1]}[k];
+  if(ar&&sel.size&&!draft&&!t.matches?.('input'))return go(()=>{const d=e.shiftKey?50:10;nudge(ar[0]*d,ar[1]*d)});
+  if(k==='pageup')return go(()=>order(e.shiftKey?'top':'up'));
+  if(k==='pagedown')return go(()=>order(e.shiftKey?'bottom':'down'));
+  const f={s:()=>setTool('select'),d:()=>pickMode(tool!=='pick'),i:()=>pickMode(tool!=='pick'),c:closeUp,r:roundUp,v:()=>setTool('select'),p:()=>setTool('pen'),n:()=>setTool('node'),f:fit,g:()=>{if(NOTEBOOK){squares=!squares;save();draw()}},m:flipMagnet}[k];
+  if(f)go(f);
+});
+addEventListener('keyup',e=>{
+  if(e.key===' '&&space){space=false;draw()}
+  if(e.key==='Shift'){shift=false;if(tool==='pen'&&curS&&!drag){cur=penPoint(toW(curS),false);draw()}}
+});
+addEventListener('blur',()=>{space=false;shift=false;draw()});
+save();setView(0);fit();paint();thumbs();
+(async()=>{const q=doc.photo;try{if(q){const b=await photos('readonly',s=>s.get(q.id));if(b)await keepPhoto(q.id,b,true);else throw 0}
+  photos('readwrite',s=>{s.getAllKeys().onsuccess=e=>{for(const k of e.target.result)if(!PH.has(k))s.delete(k)}}).catch(()=>{})}
+ catch{if(q&&doc.photo?.id===q.id){doc.photo=null;hist[0]=JSON.stringify({...JSON.parse(hist[0]),photo:null});save();toast('The photo from last time couldn\u2019t be found. Please add it again.')}}draw();thumbs()})();
+}
+</script>
+</body>
+</html>
