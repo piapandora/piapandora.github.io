@@ -15,6 +15,7 @@
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #8fd3ff; }
   body { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; cursor: pointer; }
+  body.still, body.still button { cursor: none; }
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1s linear; }
   canvas.on { opacity: 1; }
   button { z-index: 2;
@@ -35,6 +36,8 @@
 const STAY = 20;          // seconds a poster stays
 const FADE = 1;           // seconds: posters, button and sound fade this long (the two 1s in the style above go with it)
 const VOLUME = 1;         // 0 to 1
+const HIDE = 2;           // seconds without mouse movement before the cursor hides, while playing
+const DOUBLE = 0.3;       // seconds a click waits before it pauses, in case it becomes a double-click (fullscreen)
 // To show your own pictures instead of the drawn ones: 3:4, best 1080 x 1440 JPG, for example ['poster-1.jpg', 'poster-2.jpg']
 const PICTURES = [];
 // [sky above, sky below, sun, hills from far to near]
@@ -122,21 +125,34 @@ function bird() {
 }
 function fade(to) { const t = sound.currentTime, g = out.gain, v = g.value; g.cancelScheduledValues(t); g.setValueAtTime(v, t); g.linearRampToValueAtTime(to, t + FADE); }
 
-// ---- the button starts it; a tap anywhere pauses it ----
+// ---- the button starts it; a click anywhere pauses it, a double-click anywhere toggles fullscreen ----
 const button = document.querySelector('button'); let awake = null;
 async function stayAwake(on) { try { if (on && !awake) { awake = await navigator.wakeLock?.request('screen') ?? null; awake?.addEventListener('release', () => { awake = null; }); if (!playing) stayAwake(false); } else if (!on) { await awake?.release(); awake = null; } } catch { awake = null; } }
 function relax() {
-  if (playing) return; playing = true; clearTimeout(rest); button.classList.add('away'); button.blur();
+  if (playing) return; playing = true; dropTap(); stir(); clearTimeout(rest); button.classList.add('away'); button.blur();
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older phones */ }            // so an iPhone's silent switch doesn't mute it
   try { if (!sound) build(); sound.resume(); fade(VOLUME); clearTimeout(birds); birds = setTimeout(bird, 2000); } catch { /* no sound here: the posters go on */ }
   stayAwake(true);
 }
 function pause() {
-  if (!playing) return; playing = false; clearTimeout(birds); button.classList.remove('away'); stayAwake(false);
+  if (!playing) return; playing = false; dropTap(); stir(); clearTimeout(birds); button.classList.remove('away'); stayAwake(false);
   if (sound) { fade(0); rest = setTimeout(() => { if (!playing) sound.suspend(); }, FADE * 1000 + 100); }
 }
-button.addEventListener('click', (e) => { e.stopPropagation(); relax(); });
-document.addEventListener('click', pause);
+let tap = 0, quiet = 0;          // tap: a click waiting to see if a second one follows; quiet: ignore clicks until then
+function dropTap() { clearTimeout(tap); tap = 0; }
+async function fullscreen() { try { await (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()); } catch { /* not allowed here */ } }
+button.addEventListener('click', (e) => { e.stopPropagation(); quiet = performance.now() + DOUBLE * 1000; relax(); });      // a double-click on the button just starts it
+document.addEventListener('click', () => {
+  if (performance.now() < quiet) return;
+  if (!document.fullscreenEnabled) return pause();          // no fullscreen here (iPhone): nothing to wait for
+  if (tap) { dropTap(); quiet = performance.now() + DOUBLE * 1000; fullscreen(); } else tap = setTimeout(() => { tap = 0; pause(); }, DOUBLE * 1000);
+});
+
+// ---- the cursor hides when the mouse rests ----
+let idle = 0, mouse = '';
+function stir() { clearTimeout(idle); document.body.classList.remove('still'); if (playing) idle = setTimeout(() => document.body.classList.add('still'), HIDE * 1000); }
+document.addEventListener('mousemove', (e) => { const at = e.screenX + ',' + e.screenY; if (at !== mouse) { mouse = at; stir(); } });      // browsers also send moves when the mouse didn't move
+
 document.addEventListener('keydown', (e) => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === 'Escape') pause(); else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); playing ? pause() : relax(); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden || !playing) return; sound?.resume(); stayAwake(true); });      // after a call, or back from another app
 turn();
